@@ -42,3 +42,21 @@ test('social card and stylesheet resources',()=>{
   assert.ok(existsSync('dist/assets/share.jpg'))
   for (const [,ref] of read('/style.css').matchAll(/url\(([^)]+)\)/g)) assert.ok(existsSync('dist'+ref),ref)
 })
+
+test('brand kit and each downloadable variant are present',()=>{
+  const archive=readFileSync('dist/assets/tavort-brand.zip')
+  assert.equal(archive.subarray(0,2).toString(),'PK')
+  for(const base of ['tavort','wordmark']) for(const variant of ['','-ink','-white']){
+    const file=base+variant
+    assert.ok(archive.includes(Buffer.from(file+'.svg')))
+    assert.ok(archive.includes(Buffer.from(file+'.png')))
+    assert.ok(read('/assets/'+file+'.svg').includes('<title>Tavort</title>'))
+  }
+})
+test('motion controls and hero artwork have localized fallbacks',()=>{
+  for (const lang of Object.keys(languages)){
+    const home=read((lang==='en'?'/':'/'+lang+'/')+'index.html')
+    for(const label of copy[lang].motion) assert.ok(home.includes(label))
+    assert.ok(home.includes('/assets/horizon.webp'))
+  }
+})

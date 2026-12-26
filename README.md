@@ -19,3 +19,9 @@ Use Node.js 22 or later. No package installation, API keys or database are requi
 - Update the social preview and raster icons if the company mark changes. Product icons are from Numelixa and QuickDL. DM Sans is distributed with its SIL Open Font License in public/assets/OFL.txt.
 
 The published organization details are descriptive. Search indexing and how other services display them are controlled by those services.
+
+## Brand kit
+
+The source files are tavort.svg and wordmark.svg in public/assets. Their -ink and -white variants use the same geometry. The downloadable tavort-brand.zip contains all six SVGs, high-resolution transparent PNG exports and a short usage note. Keep the kit and page previews synchronized. Typefaces are DM Sans and Fraunces, each with its license in the assets directory.
+
+The home illustration is rendered from the original Tavort symbol. The two campaign portraits are illustrative and do not depict staff or customer endorsements. The hero uses a static WebP and a small canvas for the reflection. It pauses offscreen and starts still for visitors who prefer reduced motion.
