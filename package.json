@@ -1,0 +1,10 @@
+{
+  "name": "tavort-company",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node build.mjs && node --test test.mjs",
+    "start": "node build.mjs && python3 -m http.server 3000 --directory dist"
+  }
+}
