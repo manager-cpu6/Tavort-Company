@@ -173,3 +173,16 @@ body:has(#finder[open]){overflow:hidden}
 .kit .btn{flex-wrap:wrap;max-width:100%;gap:.6em;padding-inline:1.1em}
 .kit-info{display:block;font:400 14px/1.4 DM,Arial,sans-serif;letter-spacing:0;margin-top:12px}
 [dir=rtl] .kit-info{text-align:right}
+.identity{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6%;padding-block:var(--space)}
+.pass-intro h1{font-size:clamp(38px,4.9vw,78px);margin-block:18px}
+.pass-intro small{display:block;max-width:50ch;color:var(--muted);margin-top:14px}
+#signin{margin-top:26px}
+.id-card{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;min-height:clamp(248px,24vw,370px);border-radius:26px;padding:clamp(20px,3vw,44px);color:white;background:radial-gradient(ellipse at 95% 8%,#e5bfea,transparent 41%),linear-gradient(145deg,#100932 10%,#5331db 72%,#ad91ff);box-shadow:0 20px 60px -27px #4829b899}
+.id-card:before{content:'';position:absolute;inset:-60%;background:repeating-radial-gradient(ellipse at 24% 64%,transparent 0 9px,#fff2 10px,transparent 11px 15px);transform:rotate(42deg);z-index:-1}
+@media(prefers-reduced-motion:no-preference){.id-card:before{animation:cardflow 16s ease-in-out infinite alternate}@keyframes cardflow{to{transform:rotate(58deg)}}}
+.id-card b{color:#171038;background:#ffffffd9;border-radius:24px;padding:6px 14px;font-size:14px}
+.id-card h2{font-size:clamp(23px,2vw,34px);overflow-wrap:anywhere;letter-spacing:-.03em;margin-block:36px 10px;text-align:left}
+.id-card code{user-select:all;font-size:clamp(13px,1.35vw,21px)}
+#pass-qr{background:white;width:118px;border-radius:12px;margin-top:20px}
+.launch h2{margin-bottom:25px}.launch .support{border:none;padding:24px;border-radius:24px;background:var(--panel)}
+@media(max-width:820px){.identity{grid-template-columns:100%;gap:32px}.launch .support{padding:20px}.id-card{min-height:214px}.id-card .logo{font-size:25px}}

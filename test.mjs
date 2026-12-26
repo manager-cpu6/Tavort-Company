@@ -8,7 +8,7 @@ const origin='https://tavort.com'
 const paths=Array.from(read('/sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g), m=>new URL(m[1]).pathname)
 
 test('all locales and all public routes are in the sitemap',()=>{
-  assert.equal(new Set(paths).size,11*Object.keys(languages).length)
+  assert.equal(new Set(paths).size,12*Object.keys(languages).length)
   for (const lang of Object.keys(languages)) {
     assert.deepEqual(Object.keys(copy[lang]).sort(),Object.keys(copy.en).sort())
     assert.equal(copy[lang].nav.length,6)
@@ -90,7 +90,7 @@ test('language links keep the same page and stay on Tavort in every locale', () 
 })
 
 test('pages expose destinations, collect no credentials and only offer brand files',()=>{
-  const allowed=new Set(['https://www.numelixa.com/','https://www.numelixa.com/support','https://quickdl.site/','https://quickdl.site/contact'])
+  const allowed=new Set(['https://www.numelixa.com/dashboard','https://quickdl.site/tavort','https://www.numelixa.com/tavort','https://www.numelixa.com/','https://www.numelixa.com/support','https://quickdl.site/','https://quickdl.site/contact'])
   for(const path of [...paths,'/404.html']){
     const html=read(path.endsWith('/')?path+'index.html':path)
     assert.doesNotMatch(html,/<(?:form|iframe|embed|object|base)\b|http-equiv=["']?refresh|\son\w+=/i)
@@ -103,7 +103,7 @@ test('pages expose destinations, collect no credentials and only offer brand fil
       }
       if(href.startsWith('#')||href==='mailto:'+email||/^\/(?!\/)/.test(href)) continue
       assert.ok(allowed.has(href),href)
-      assert.match(path,/\/(contact|help|products)\/$/)
+      assert.match(path,/\/(contact|help|products|account)\/$/)
       assert.ok(body.includes('class="host">'+new URL(href).hostname+'</bdi>'))
     }
   }

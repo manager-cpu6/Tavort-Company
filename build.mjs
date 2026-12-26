@@ -1,10 +1,11 @@
+import {accountCopy,center} from './account.mjs'
 import { cpSync, mkdirSync, rmSync, writeFileSync, readFileSync } from 'node:fs'
 import { copy, languages, products, email } from './content.mjs'
 
 import { stories, edition } from './editorial.mjs'
 
 const origin = 'https://tavort.com'
-const pages = ['', 'products', 'company', 'brand', 'contact', 'privacy', 'newsroom', 'help', ...stories.map(story=>'newsroom/'+story.slug)]
+const pages = ['', 'products', 'company', 'brand', 'contact', 'privacy', 'newsroom', 'help', ...stories.map(story=>'newsroom/'+story.slug),'account']
 const locales = Object.keys(languages)
 const url = (lang, page) => '/' + [lang === 'en' ? '' : lang, page].filter(Boolean).map(x => x + '/').join('')
 const write = (file, value) => writeFileSync('dist/' + file, value)
@@ -67,10 +68,10 @@ ${[...locales,'x-default'].map(l=>`<link rel="alternate" hreflang="${l}" href="$
 <script type="application/ld+json">${JSON.stringify(schema).replaceAll('<','\\u003c')}</script>`
 }
 function render(lang,page) {
-  const t=copy[lang], e=edition[lang]
-  const n=[...t.nav,e.news,e.help,...e.items.map(item=>item.title)]
+  const t=copy[lang], e=edition[lang], a=accountCopy[lang]
+  const n=[...t.nav,e.news,e.help,...e.items.map(item=>item.title),a.title]
   const i=pages.indexOf(page)
-  const descriptions=[t.intro,t.productIntro,t.companyIntro,t.brandIntro,t.contactIntro,t.privacyIntro,e.newsIntro,e.helpIntro,...e.items.map(item=>item.summary)]
+  const descriptions=[t.intro,t.productIntro,t.companyIntro,t.brandIntro,t.contactIntro,t.privacyIntro,e.newsIntro,e.helpIntro,...e.items.map(item=>item.summary),a.intro]
   const link = (i, label=n[i], cls='') => `<a class="${cls}" href="${url(lang,pages[i])}" ${page===pages[i]?'aria-current="page"':''}>${label}</a>`
   const cta = (i,label,cls='btn') => link(i,label+icon('right'),cls)
   const textLink = (i,label) => cta(i,label,'text-link')
@@ -84,19 +85,19 @@ function render(lang,page) {
   const brand = link(0,logo,'home')
   const header = `<a href="#main" class="skip">${t.skip}</a>
   <header id="top" class="${!page?'floating':''}"><div class="wrap bar">${brand}
-    <nav id="navigation">${[1,2,6,3,7].map(k=>link(k)).join('')}${link(4,n[4],'mobile-contact')}</nav>
+    <nav id="navigation">${[1,2,6,3,7].map(k=>link(k)).join('')}${link(11,a.title,'mobile-contact')}${link(4,n[4],'mobile-contact')}</nav>
     <div class="tools">
       <button class="find" aria-haspopup="dialog" aria-controls="finder" aria-label="${e.search}" hidden>${icon('search')}</button>
       <details class="languages"><summary aria-label="${t.language}">${icon('globe')}${lang.toUpperCase()}${icon('down')}</summary>
         <div>${locales.map(l=>`<a lang="${l}" hreflang="${l}" href="${url(l,page==='404'?'':page)}" ${l===lang?'aria-current="true"':''}>${languages[l]}${l===lang?icon('check'):''}</a>`).join('')}</div>
       </details>
-      ${link(4,n[4]+icon('right'),'btn ink')}
+      ${link(11,a.nav+icon('right'),'btn ink')}
       <button class="toggle" aria-controls="navigation" aria-expanded="false" aria-label="${t.menu}">${icon('menu')}${icon('close')}</button>
     </div>
   </div></header>`
   const footer = `<footer><div class="wrap">
     <div class="foot-main">${brand}
-      <div class="links"><strong>${n[1]}</strong>${products.map(p=>productLink(p)).join('')}</div>
+      <div class="links"><strong>${n[1]}</strong>${link(11,a.title)}${products.map(p=>productLink(p)).join('')}</div>
       <div class="links"><strong>${n[2]}</strong>${link(2,t.about)}${link(6)}${link(3,t.press)}${link(4,n[4])}</div>
       <div class="links"><strong>${t.support}</strong>${link(7)}${products.map(p=>supportLink(p)).join('')}</div>
     </div>
@@ -163,7 +164,7 @@ function render(lang,page) {
     <div class="find-label" role="status" data-empty="${e.empty}" data-label="${e.results}">${e.suggestions}</div>
     <div class="matches">
       ${products.map((p,k)=>searchItem(url(lang,'products')+'#'+p.name.toLowerCase(),p.name,t.summaries[k],n[1])).join('')}
-      ${[6,7,3,4,2,1,0,5,8,9,10].map(k=>searchItem(url(lang,pages[k]),n[k],descriptions[k]+' '+pages[k],k>=8?e.news:'Tavort')).join('')}
+      ${[11,6,7,3,4,2,1,0,5,8,9,10].map(k=>searchItem(url(lang,pages[k]),n[k],descriptions[k]+' '+pages[k],k>=8&&k<=10?e.news:'Tavort')).join('')}
       ${e.faq.map(([topic,q,a],index)=>searchItem(url(lang,'help')+'#q'+index,q,a,e.help+' · '+stories[topic].topic)).join('')}
     </div></dialog>`
   const brandKit = `<div class="wrap brand-page">
@@ -196,6 +197,7 @@ function render(lang,page) {
       </div>
     </section>
     <section class="wrap showcase" id="products"><div class="row"><h2>${t.our}</h2>${textLink(1,t.all)}</div>${cards}</section>${more}${newsTeaser}`,
+    account:center({a,logo,icon,rows,outside,badge,products}),
     products:lead(t.productTitle,t.productIntro,n[1])+`<div class="wrap stack">${products.map((p,i)=>`<section id="${p.name.toLowerCase()}" class="detail">
       <div class="plate c${i}">${art(i)}</div>
       <div><h2>${badge(p)}<bdi>${p.name}</bdi></h2><p>${t.features[i][0]}</p>
@@ -209,7 +211,7 @@ function render(lang,page) {
       ${products.map(p=>outside(p.support,p.name,'support',badge(p))).join('')}</div>`+helpLink,
     newsroom:lead(e.news,e.newsIntro)+filters+listStories()+press,
     help:lead(e.help,e.helpIntro)+filters+questions,
-    privacy:lead(t.privacyTitle,t.privacyIntro)+`<div class="wrap policy">${rows(t.privacy)}${contact}</div>`,
+    privacy:lead(t.privacyTitle,t.privacyIntro)+`<div class="wrap policy">${rows(t.privacy)}<h2>${a.title}</h2><p>${a.privacy}</p>${textLink(11,a.title)}${contact}</div>`,
     '404':lead('404',t.missing)+`<div class="wrap missing">${cta(0,n[0])}</div>`
   }
   const title = !page?'Tavort — '+t.headline.join(' ').replace(/\.$/,''):n[i]+' | Tavort'
@@ -226,7 +228,7 @@ ${i<0?'<title>404 | Tavort</title><meta name="robots" content="noindex">':metada
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/corporate.css">
 <script src="/site.js" defer></script>
-</head><body>${header}<main id="main">${i>=8?article(i-8):bodies[page]}</main>${footer}${finder}</body></html>`
+</head><body>${header}<main id="main">${i>=8&&i<11?article(i-8):bodies[page]}</main>${footer}${finder}</body></html>`
 }
 
 const locations = []
@@ -251,7 +253,7 @@ write('llms.txt',`# Tavort
 
 ## Official pages
 
-${pages.slice(1).map((p,i)=>`- [${[...copy.en.nav,edition.en.news,edition.en.help,...edition.en.items.map(item=>item.title)][i+1]}](${origin}/${p}/)`).join('\n')}
+${pages.slice(1).map((p,i)=>`- [${[...copy.en.nav,edition.en.news,edition.en.help,...edition.en.items.map(item=>item.title),accountCopy.en.title][i+1]}](${origin}/${p}/)`).join('\n')}
 
 ## Products
 

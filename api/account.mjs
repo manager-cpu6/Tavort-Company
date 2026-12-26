@@ -1,0 +1,61 @@
+import QRCode from "qrcode-terminal/vendor/QRCode/index.js"
+import {randomBytes, createHash} from 'node:crypto'
+
+const issuer='https://www.numelixa.com/tavort'
+const flow='__Host-tv-flow', access='__Host-tv-access'
+const valid=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{43}$/.test(v)
+const random=()=>randomBytes(32).toString('base64url')
+const cookie=(name,value,age)=>name+'='+value+'; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age='+age
+async function send(op,key,verifier){
+ const reply=await fetch(issuer,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify({app:'tavort',op,key,verifier}),signal:AbortSignal.timeout(8000)})
+ if(reply.status===403)return null
+ if(!reply.ok)throw Error('Unavailable')
+ return reply.json()
+}
+export default async function handler(req,res){
+ res.setHeader('Cache-Control','private, no-store')
+ res.setHeader('Referrer-Policy','no-referrer')
+ res.setHeader('X-Robots-Tag','noindex, nofollow')
+ const url=new URL(req.url,'https://tavort.com'),params=url.searchParams
+ const redirect=where=>{res.setHeader('Location',where);res.status(303).end()}
+ const session=req.cookies?.[access]
+ const reply=(status,obj)=>res.status(status).json(obj)
+ if(req.headers.host!=='tavort.com')return reply(403,{error:'host'})
+ if(req.method==='POST'){
+  if(req.headers.origin!=='https://tavort.com'||req.headers['x-tavort']!=='account')return reply(403,{error:'origin'})
+  if(params.has('logout')){
+   res.setHeader('Set-Cookie',[cookie(access,'',0),cookie(flow,'',0)])
+   if(valid(session))try{await send('logout',session)}catch{return reply(503,{error:'offline'})}
+   return reply(200,{ok:true})
+  }
+  if(!params.has('start'))return reply(400,{error:'request'})
+  const state=random(),verifier=random(),challenge=createHash('sha256').update(verifier).digest('base64url')
+  const lang=['ar','so'].includes(params.get('lang'))?params.get('lang'):'en'
+  res.setHeader('Set-Cookie',cookie(flow,[state,verifier,lang].join('.'),600))
+  return reply(200,{url:issuer+'?'+new URLSearchParams({app:'tavort',state,challenge})})
+ }
+ if(req.method!=='GET')return reply(405,{error:'method'})
+ if(params.has('code')){
+  const [state,verifier,lang]=(req.cookies?.[flow]||'').split('.')
+  const path=(['ar','so'].includes(lang)?'/'+lang:'')+'/account/'
+  const code=params.get('code')
+  if(!valid(state)||state!==params.get('state')||!valid(verifier)||!valid(code))return redirect(path+'?retry=1')
+  res.setHeader('Set-Cookie',cookie(flow,'',0))
+  try{
+   const data=await send('exchange',code,verifier)
+   if(!valid(data?.key))return redirect(path+'?retry=1')
+   res.setHeader('Set-Cookie',[cookie(flow,'',0),cookie(access,data.key,86400)])
+   return redirect(path)
+  }catch{return redirect(path+'?retry=1')}
+ }
+ if(!valid(session))return reply(200,{profile:null})
+ try{
+  const data=await send('me',session)
+  if(!data)res.setHeader('Set-Cookie',cookie(access,'',0))
+  if(!data)return reply(200,{profile:null})
+  const qr=new QRCode(2,0)
+  qr.addData(data.id)
+  qr.make()
+  return reply(200,{profile:{name:data.name,id:data.id,qr:qr.modules}})
+ }catch{return reply(503,{error:'offline'})}
+}

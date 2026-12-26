@@ -258,3 +258,69 @@ if(scene){
   }
   stars.appendChild(group)
 }
+
+// The account API returns display data only. The access grant stays in an HTTP-only cookie.
+const center=document.querySelector('[data-account]')
+if(center){
+  const el=id=>document.getElementById(id)
+  const language=document.documentElement.lang
+  const status=el('pass-state')
+  const canvas=el('pass-qr')
+  const ctx=canvas.getContext('2d')
+  async function call(action=''){
+    const response=await fetch('/api/account'+(action?'?'+action+'=1&lang='+language:''),{
+      method:action?'POST':'GET',headers:{'X-Tavort':'account'},cache:'no-store',redirect:'error'
+    })
+    if(!response.ok)throw Error()
+    return response.json()
+  }
+  function render(profile){
+    el('pass-start').hidden=Boolean(profile)
+    el('pass-actions').hidden=!profile
+    el('pass-name').textContent=profile?.name||center.querySelector('.eyebrow').textContent
+    el('pass-number').textContent=profile?.id||'TV •••• •••• •••• ••••'
+    canvas.hidden=!profile
+    ctx.fillStyle='#fff'
+    ctx.fillRect(0,0,264,264)
+    if(!profile)return
+    ctx.fillStyle='#0b0921'
+    profile.qr.forEach((row,y)=>row.forEach((on,x)=>{if(on)ctx.fillRect((x+4)*8,(y+4)*8,8,8)}))
+  }
+  async function refresh(){
+    try{
+      const {profile}=await call()
+      render(profile)
+      status.textContent=new URLSearchParams(location.search).has('retry')?center.dataset.retry:''
+    }catch{render(null);status.textContent=center.dataset.error}
+  }
+  el('signin').onclick=async event=>{
+    const button=event.currentTarget
+    button.disabled=true
+    try{
+      const {url}=await call('start')
+      const dest=new URL(url)
+      if(dest.origin!=='https://www.numelixa.com'||dest.pathname!=='/tavort')throw Error()
+      location.assign(dest.href)
+    }catch{status.textContent=center.dataset.error}
+    finally{button.disabled=false}
+  }
+  el('logout').onclick=async()=>{
+    render(null)
+    try{await call('logout');status.textContent=''}catch{status.textContent=center.dataset.error}
+  }
+  el('copy-id').onclick=async()=>{
+    const id=el('pass-number').textContent
+    try{await navigator.clipboard.writeText(id);status.textContent=center.dataset.done}
+    catch{status.textContent=id}
+  }
+  el('save-qr').onclick=()=>{
+    const a=document.createElement('a')
+    a.href=canvas.toDataURL()
+    a.download='Tavort-ID.png'
+    a.click()
+  }
+  window.addEventListener('pagehide',()=>render(null))
+  window.addEventListener('pageshow',e=>{if(e.persisted)refresh()})
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
+  refresh()
+}
