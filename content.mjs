@@ -1,6 +1,6 @@
 export const languages = { en: 'English', so: 'Soomaali', ar: 'العربية' }
 export const products = [
-  {name:'Numelixa', url:'https://numelixa.com/', support:'https://numelixa.com/support', icon:'numelixa.webp'},
+  {name:'Numelixa', url:'https://www.numelixa.com/', support:'https://www.numelixa.com/support', icon:'numelixa.webp'},
   {name:'QuickDL', url:'https://quickdl.site/', support:'https://quickdl.site/contact', icon:'quickdl.png'}
 ]
 export const email = 'business@tavort.com'
@@ -9,7 +9,7 @@ export const copy = {
     nav: ['Home','Products','Company','Brand','Contact us','Privacy'],
     skip:'Skip to content',menu:'Menu',language:'Language',
     headline:['Everyday tech,','made simple.'],
-    intro:'Tavort builds Numelixa and QuickDL, two apps for verifying accounts and saving media.',
+    intro:'Tavort builds Numelixa for virtual phone numbers and QuickDL for saving photos and videos.',
     scroll:'Scroll to explore',motion:['Play animation','Pause animation'],
     storyTitle:'The company behind the apps',
     focus:'We design for the moment you need a code, a video or a photo. Our web and Android apps keep those everyday tasks in one place.',
@@ -21,7 +21,7 @@ export const copy = {
     our:'Our products',company:'Tavort Company',learn:'Learn more',
     summaries:['Virtual numbers for SMS verification.','Save videos and photos for offline use.'],
     productTitle:'Two tools for everyday tasks',
-    productIntro:'Choose a product to get started on the web or find its Android app.',
+    productIntro:'Each product has its own website. Tavort.com never asks you to sign in or enter a verification code.',
     features:[
       ['Select a service and country, check the price and reserve a virtual number. Read the verification code in your Numelixa account when the message arrives.','Choose a number by country','Track messages and orders'],
       ['Paste a supported link or share it with QuickDL on Android. Choose the media you want to save and follow the download on your device.','Save videos and photo albums','Keep track of past downloads','Only save content you own or have permission to download']
@@ -40,7 +40,7 @@ export const copy = {
     mark:'Company symbol',lockup:'Tavort wordmark',download:'Download',colors:'Brand colors',
     rules:'Keep the proportions and colors intact. Leave clear space around the mark and use “Tavort” with a capital T in text.',
     contactTitle:'Get in touch',contactIntro:'For partnerships, press and business enquiries, email Tavort directly.',
-    contactHint:'For help with an order or download, choose the product you use.',
+    contactHint:'Choose the product’s support site. Never send passwords, payment card details or verification codes.',
     copy:'Copy email address',copied:'Address copied',manual:'Select the address to copy it',
     privacyTitle:'Privacy on Tavort.com',privacyIntro:'You can browse this website without signing in. The site uses no advertising cookies or tracking pixels.',
     privacy:[
@@ -53,7 +53,7 @@ export const copy = {
     nav:['Hoyga','Adeegyada','Shirkadda','Astaanta','Nala soo xiriir','Asturnaanta'],
     skip:'U gudub nuxurka',menu:'Liiska',language:'Luuqadda',
     headline:['Teknoolajiyad','kuu fudud.'],
-    intro:'Tavort waxay samaysay Numelixa iyo QuickDL si aad u xaqiijiso akoonnadaada, una kaydsato sawirro iyo muuqaallo.',
+    intro:'Tavort waxay samaysay Numelixa oo bixisa lambarrada taleefanka ee dalwadda ah iyo QuickDL oo lagu kaydsado sawirrada iyo muuqaallada.',
     scroll:'Hoos u eeg',motion:['Bilow dhaqdhaqaaqa','Haki dhaqdhaqaaqa'],
     storyTitle:'Shirkadda samaysay barnaamijyada',
     focus:'Waxaan ka fikirnaa daqiiqadda aad u baahan tahay koodh, muuqaal ama sawir. Barnaamijyadeenna webka iyo Android waxay kuu fududeeyaan inaad hawshaas hal meel ku dhammaysato.',
@@ -63,9 +63,9 @@ export const copy = {
     category:['Isgaarsiin','Warbaahin'],
     explore:'Eeg adeegyada',about:'Shirkadda',all:'Dhammaan adeegyada',
     our:'Adeegyadeenna',company:'Shirkadda Tavort',learn:'Faahfaahin',
-    summaries:['Lambarrada lagu helo koodhka SMS-ka.','Soo dejiso muuqaallo iyo sawirro.'],
+    summaries:['Lambarro dalwad ah oo farriimaha SMS-ka lagu helo.','Kaydinta muuqaallada iyo sawirrada.'],
     productTitle:'Laba adeeg oo maalinle ah',
-    productIntro:'Dooro adeeg aad ka isticmaali karto webka ama ka hel barnaamijkiisa Android.',
+    productIntro:'Adeeg kastaa wuxuu leeyahay bog u gaar ah. Tavort.com marna kuuma weydiinayo inaad gasho akoon ama aad geliso koodh xaqiijin ah.',
     features:[
       ['Dooro adeegga iyo dalka, hubi qiimaha kadibna dalbo lambar. Marka farriintu timaaddo, koodhka ka akhri akoonkaaga Numelixa.','Lambar ku dooro dalka','La soco farriimaha iyo dalabaadka'],
       ['Geli xiriiriye la taageero ama kula wadaag QuickDL taleefanka Android. Dooro waxa aad rabto inaad kaydsato kadibna la soco soo dejinta.','Soo dejiso muuqaallo iyo sawirro badan','Dib u eeg wixii aad soo dejisay','Soo dejiso oo keliya wax aad leedahay ama laguu oggolaaday']
@@ -84,7 +84,7 @@ export const copy = {
     mark:'Astaanta shirkadda',lockup:'Magaca iyo astaanta',download:'Soo dejiso',colors:'Midabbada astaanta',
     rules:'Ilaali qaabka iyo midabbada astaanta. Meel bannaan kaga tag hareeraheeda, magaca Tavort-na ku bilow T weyn.',
     contactTitle:'Nala soo xiriir',contactIntro:'Arrimaha ganacsiga, iskaashiga iyo warbaahinta, si toos ah email ugu soo dir Tavort.',
-    contactHint:'Haddii aad caawimaad uga baahan tahay dalab ama soo dejin, dooro adeegga aad isticmaasho.',
+    contactHint:'Dooro bogga taageerada adeegga aad isticmaasho. Ha dirin eraygaaga sirta ah, xogta kaarka lacagta ama koodhka xaqiijinta.',
     copy:'Nuqul ka qaado emailka',copied:'Emailka waa la koobiyeeyay',manual:'Dooro cinwaanka si aad nuqul uga qaadato',
     privacyTitle:'Asturnaanta Tavort.com',privacyIntro:'Boggan waad booqan kartaa adigoon akoon ku gelin. Ma adeegsanno cookies xayaysiis ama sawirro ku daba gala.',
     privacy:[
@@ -97,7 +97,7 @@ export const copy = {
     nav:['الرئيسية','المنتجات','الشركة','الهوية','تواصل معنا','الخصوصية'],
     skip:'انتقل إلى المحتوى', menu:'القائمة',language:'اللغة',
     headline:['تقنية يومية','بكل بساطة.'],
-    intro:'تطوّر تافورت تطبيقي Numelixa وQuickDL لتسهيل التحقق من حساباتك وحفظ الصور ومقاطع الفيديو.',
+    intro:'تطوّر تافورت تطبيق Numelixa للأرقام الافتراضية وتطبيق QuickDL لحفظ الصور ومقاطع الفيديو.',
     scroll:'مرّر للاستكشاف',motion:['تشغيل الحركة','إيقاف الحركة'],
     storyTitle:'الشركة وراء التطبيقات',
     focus:'نصمّم للحظة التي تحتاج فيها إلى رمز تحقق أو صورة أو فيديو. تساعدك تطبيقاتنا للويب وأندرويد على إنجاز هذه المهام في مكان واحد.',
@@ -108,7 +108,7 @@ export const copy = {
     explore:'اكتشف المنتجات',about:'عن تافورت',all:'جميع المنتجات',
     our:'منتجاتنا',company:'شركة تافورت',learn:'اعرف المزيد',
     summaries:['أرقام افتراضية لتلقّي رسائل التحقق.','احفظ الصور والفيديو لمشاهدتها دون اتصال.'],
-    productTitle:'أداتان لمهامك اليومية',productIntro:'اختر منتجًا لاستخدامه على الويب أو للوصول إلى تطبيق أندرويد.',
+    productTitle:'أداتان لمهامك اليومية',productIntro:'لكل منتج موقعه الخاص. لن يطلب منك موقع Tavort.com تسجيل الدخول أو إدخال رمز تحقق.',
     features:[
       ['اختر الخدمة والبلد وتحقق من السعر ثم احجز رقمًا افتراضيًا. عند وصول الرسالة، اقرأ رمز التحقق في حسابك على Numelixa.','اختر الرقم حسب البلد','تابع الرسائل والطلبات'],
       ['الصق رابطًا مدعومًا أو شاركه مع QuickDL على أندرويد. اختر ما تريد حفظه وتابع التنزيل على جهازك.','نزّل مقاطع الفيديو وألبومات الصور','راجع سجل التنزيلات','نزّل فقط ما تملكه أو ما لديك إذن بتنزيله']
@@ -127,7 +127,7 @@ export const copy = {
     mark:'رمز الشركة',lockup:'شعار تافورت',download:'تنزيل',colors:'ألوان الهوية',
     rules:'حافظ على نسب الشعار وألوانه واترك مساحة فارغة حوله. عند كتابة Tavort بالإنجليزية ابدأ بحرف T كبير.',
     contactTitle:'تواصل معنا',contactIntro:'للشراكات والاستفسارات التجارية والإعلامية راسل تافورت مباشرة عبر البريد الإلكتروني.',
-    contactHint:'للمساعدة بشأن طلب أو تنزيل، اختر المنتج الذي تستخدمه.',
+    contactHint:'اختر موقع دعم المنتج. لا ترسل كلمات المرور أو بيانات بطاقات الدفع أو رموز التحقق.',
     copy:'نسخ البريد الإلكتروني',copied:'تم نسخ العنوان',manual:'حدّد العنوان لنسخه',
     privacyTitle:'الخصوصية على Tavort.com',privacyIntro:'يمكنك تصفح الموقع دون تسجيل الدخول. لا يستخدم الموقع ملفات تعريف ارتباط إعلانية أو وحدات بكسل للتتبع.',
     privacy:[

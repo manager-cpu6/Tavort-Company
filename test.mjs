@@ -74,3 +74,37 @@ test('every page includes local search and excludes product documentation',()=>{
     }
   }
 })
+
+test('language links keep the same page and stay on Tavort in every locale', () => {
+  for(const path of paths) {
+    const html=read(path+'index.html')
+    const suffix=path.replace(/^\/(so|ar)\//,'/')
+    const links=[...html.matchAll(/<a lang="([^"]+)" hreflang="([^"]+)" href="([^"]+)"[^>]*>/g)]
+    assert.deepEqual(links.map(m=>m[1]),Object.keys(languages))
+    for(const [tag,lang,alternate,href] of links){
+      assert.equal(lang,alternate)
+      assert.equal(href,(lang==='en'?'':'/'+lang)+suffix)
+      assert.doesNotMatch(tag,/download|target=|onclick=/i)
+    }
+  }
+})
+
+test('pages expose destinations, collect no credentials and only offer brand files',()=>{
+  const allowed=new Set(['https://www.numelixa.com/','https://www.numelixa.com/support','https://quickdl.site/','https://quickdl.site/contact'])
+  for(const path of [...paths,'/404.html']){
+    const html=read(path.endsWith('/')?path+'index.html':path)
+    assert.doesNotMatch(html,/<(?:form|iframe|embed|object|base)\b|http-equiv=["']?refresh|\son\w+=/i)
+    assert.deepEqual([...html.matchAll(/<script\b[^>]* src="([^"]+)"/g)].map(m=>m[1]),['/site.js'])
+    for(const [input] of html.matchAll(/<input\b[^>]*>/g)) assert.match(input,/type="search"/)
+    for(const [tag,href,body] of html.matchAll(/<a\b[^>]* href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)){
+      if(tag.split('>')[0].replace(/"[^"]*"/g,'').includes(' download')){
+        assert.ok(path.endsWith('/brand/'))
+        assert.match(href,/^\/assets\/(tavort-brand\.zip|icon\.png|tavort\.svg|wordmark\.svg)$/)
+      }
+      if(href.startsWith('#')||href==='mailto:'+email||/^\/(?!\/)/.test(href)) continue
+      assert.ok(allowed.has(href),href)
+      assert.match(path,/\/(contact|help|products)\/$/)
+      assert.ok(body.includes('class="host">'+new URL(href).hostname+'</bdi>'))
+    }
+  }
+})

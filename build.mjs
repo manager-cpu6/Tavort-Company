@@ -74,7 +74,13 @@ function render(lang,page) {
   const link = (i, label=n[i], cls='') => `<a class="${cls}" href="${url(lang,pages[i])}" ${page===pages[i]?'aria-current="page"':''}>${label}</a>`
   const cta = (i,label,cls='btn') => link(i,label+icon('right'),cls)
   const textLink = (i,label) => cta(i,label,'text-link')
-  const outside = (href,label,cls='text-link') => `<a href="${href}" class="${cls}">${label}${icon('external')}</a>`
+  const productLink = (p,label=p.name,cls='text-link') =>
+    `<a class="${cls}" href="${url(lang,'products')}#${p.name.toLowerCase()}">${label}</a>`
+  const supportLink = p => `<a href="${url(lang,'help')}#support-${p.name.toLowerCase()}">${p.name}</a>`
+  const outside = (href,label,cls='text-link',image='') => {
+    const domain = new URL(href).hostname
+    return `<a href="${href}" class="${cls} destination" rel="external noopener noreferrer">${image}<span>${label}<bdi dir="ltr" class="host">${domain}</bdi></span>${icon('external')}</a>`
+  }
   const brand = link(0,logo,'home')
   const header = `<a href="#main" class="skip">${t.skip}</a>
   <header id="top" class="${!page?'floating':''}"><div class="wrap bar">${brand}
@@ -84,15 +90,15 @@ function render(lang,page) {
       <details class="languages"><summary aria-label="${t.language}">${icon('globe')}${lang.toUpperCase()}${icon('down')}</summary>
         <div>${locales.map(l=>`<a lang="${l}" hreflang="${l}" href="${url(l,page==='404'?'':page)}" ${l===lang?'aria-current="true"':''}>${languages[l]}${l===lang?icon('check'):''}</a>`).join('')}</div>
       </details>
-      ${link(4,n[4]+icon('external'),'btn ink')}
+      ${link(4,n[4]+icon('right'),'btn ink')}
       <button class="toggle" aria-controls="navigation" aria-expanded="false" aria-label="${t.menu}">${icon('menu')}${icon('close')}</button>
     </div>
   </div></header>`
   const footer = `<footer><div class="wrap">
     <div class="foot-main">${brand}
-      <div class="links"><strong>${n[1]}</strong>${products.map(p=>outside(p.url,p.name)).join('')}</div>
+      <div class="links"><strong>${n[1]}</strong>${products.map(p=>productLink(p)).join('')}</div>
       <div class="links"><strong>${n[2]}</strong>${link(2,t.about)}${link(6)}${link(3,t.press)}${link(4,n[4])}</div>
-      <div class="links"><strong>${t.support}</strong>${link(7)}${products.map(p=>outside(p.support,p.name)).join('')}</div>
+      <div class="links"><strong>${t.support}</strong>${link(7)}${products.map(p=>supportLink(p)).join('')}</div>
     </div>
     <div class="row fine"><span dir="ltr">© ${new Date().getUTCFullYear()} Tavort</span>${link(5)}
     <a dir="ltr" href="mailto:${email}">${email}</a><a class="top" href="#top">${t.back} ${icon('up')}</a></div>
@@ -127,7 +133,7 @@ function render(lang,page) {
     <div>${cta(4,n[4],'btn ink')}${textLink(3,t.press)}</div></aside>`
   const article=index=>{
     const item=e.items[index]
-    const next=index?outside(products[index-1].url,t.open+' '+products[index-1].name,'btn ink'):cta(3,t.press,'btn ink')
+    const next=index?productLink(products[index-1],products[index-1].name+' · '+n[1]+icon('right'),'btn ink'):cta(3,t.press,'btn ink')
     return `<article class="reading wrap"><div class="progress" aria-hidden="true"></div>
       <div class="crumb">${link(6)} / <bdi>${stories[index].topic}</bdi></div>
       <h1>${item.title}</h1><p>${item.summary}</p>
@@ -139,15 +145,15 @@ function render(lang,page) {
   }
   const helpLink=`<aside class="wrap help-link"><h2>${e.moreHelp}</h2>${cta(7,e.help,'btn ink')}</aside>`
   const answers=[link(1,t.our,'text-link'),link(3,t.press,'text-link'),...products.flatMap((p,index)=>[
-    link(1,p.name,'text-link').replace('/products/','/products/#'+p.name.toLowerCase()),outside(p.support,t.support)
+    productLink(p),outside(p.support,t.support)
   ])]
   const questions=`<div class="wrap answers">
     ${e.faq.map(([topic,q,a],index)=>`<details name="question" id="q${index}" data-topic="${topic}">
       <summary><span><small>${stories[topic].topic}</small>${q}</span>${icon('plus')}</summary>
       <div><p>${a}</p>${answers[index]}</div>
     </details>`).join('')}
-    <section class="direct"><h2>${e.moreHelp}</h2>
-      ${products.map(p=>outside(p.support,badge(p)+p.name,'support')).join('')}
+    <section class="direct"><h2>${e.moreHelp}</h2><p>${t.contactHint}</p>
+      ${products.map(p=>`<div id="support-${p.name.toLowerCase()}">${outside(p.support,p.name,'support',badge(p))}</div>`).join('')}
       ${textLink(4,t.partners)}</section>
     </div>`
   const searchItem=(href,title,keywords,group)=>`<a href="${href}" data-keywords="${keywords.replaceAll('"','&quot;')}"><span><small>${group}</small>${title}</span>${icon('right')}</a>`
@@ -161,7 +167,7 @@ function render(lang,page) {
       ${e.faq.map(([topic,q,a],index)=>searchItem(url(lang,'help')+'#q'+index,q,a,e.help+' · '+stories[topic].topic)).join('')}
     </div></dialog>`
   const brandKit = `<div class="wrap brand-page">
-    <div class="kit"><div><p>${t.meaning}</p><a href="/assets/tavort-brand.zip" class="btn ink" download>${t.assets} ${icon('save')}</a></div></div>
+    <div class="kit"><div><p>${t.meaning}</p><a href="/assets/tavort-brand.zip" class="btn ink" download>${t.assets} <bdi dir="ltr">ZIP</bdi> ${icon('save')}</a><small class="kit-info" dir="ltr">SVG · PNG · TXT &nbsp; / &nbsp; ${Math.ceil(readFileSync('public/assets/tavort-brand.zip').length/1024)} KB</small></div></div>
     <div class="choices" role="group" aria-label="${t.colors}">${t.variants.map((v,i)=>`<button data-variant="${['','-ink','-white'][i]}" aria-pressed="${!i}">${v}</button>`).join('')}</div>
     <div class="grid">${['tavort','wordmark'].map((file,i)=>`<section data-asset="${file}">
       <div class="sample"><img src="/assets/${file}.svg" alt="Tavort"></div>
@@ -200,7 +206,7 @@ function render(lang,page) {
       <section class="principles"><h2>${t.approach}</h2>${rows(t.principles)}</section><section class="showcase"><h2>${t.our}</h2>${cards}</section></div>`,
     brand:lead(t.brandTitle,t.brandIntro,n[3])+brandKit,
     contact:lead(t.contactTitle,t.contactIntro,t.partners)+`<div class="wrap contact">${contact}${textLink(3,t.press)}<h2>${t.support}</h2><p>${t.contactHint}</p>
-      ${products.map(p=>outside(p.support,badge(p)+p.name,'support')).join('')}</div>`+helpLink,
+      ${products.map(p=>outside(p.support,p.name,'support',badge(p))).join('')}</div>`+helpLink,
     newsroom:lead(e.news,e.newsIntro)+filters+listStories()+press,
     help:lead(e.help,e.helpIntro)+filters+questions,
     privacy:lead(t.privacyTitle,t.privacyIntro)+`<div class="wrap policy">${rows(t.privacy)}${contact}</div>`,
