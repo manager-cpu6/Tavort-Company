@@ -225,7 +225,7 @@ a:hover .external{translate:2px -2px}
 .card:hover .circle{background:white;color:var(--ink)}
 .more{background:#f5f4fb;overflow:hidden}
 .duo{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6%;padding-block:var(--space)}
-.duo h2,.developers h2{margin-block:20px;font-size:clamp(38px,4.1vw,78px)}
+.duo h2{margin-block:20px;font-size:clamp(38px,4.1vw,78px)}
 .duo .btn{margin-top:28px}
 .assembly{display:grid;place-items:center;position:relative;aspect-ratio:1.3;background:radial-gradient(ellipse closest-side,#d6cfff,transparent)}
 .assembly:before,.assembly:after{position:absolute;content:"";height:90%;aspect-ratio:1;border:1px solid #563aeb35;border-radius:50%}
@@ -234,11 +234,7 @@ a:hover .external{translate:2px -2px}
 .assembly:hover svg{rotate:120deg}
 .assembly path:nth-child(2){fill:#3721bc}
 .assembly path:nth-child(3){fill:#9176ff}
-.developers{display:grid;grid-template-columns:auto 1fr auto;gap:4vw;align-items:center;padding-block:var(--space)}
-.code-logo{font-size:clamp(44px,4.2vw,86px);display:grid;place-items:center;border-radius:28%;width:2.2em;height:2.2em;background:var(--lilac);color:var(--blue)}
-.code-logo svg,.info svg{stroke-width:1.5}
-.developers h2{font-size:clamp(34px,3vw,55px);margin:14px 0}
-.developers p{max-width:35em}
+.info svg{stroke-width:1.5}
 .stack{padding-bottom:0}
 .info span{font-size:30px}
 .landscape,.kit{background:var(--night) url(/assets/horizon.webp) no-repeat center/cover;padding:6%;min-height:min(44vw,740px);display:flex;align-items:center;color:white;direction:ltr}
@@ -273,7 +269,7 @@ footer{background:var(--night);color:white;padding-block:var(--space) 40px}
 .fine{border-color:#ffffff30;margin-top:60px;justify-content:flex-start;gap:18px 32px}
 .top{color:white;margin-inline-start:auto}
 @supports(animation-timeline:view()){
-  .detail,.duo,.developers,.info,.sample,.support,.card{animation:reveal linear both;animation-timeline:view();animation-range:entry 0% entry 30%}
+  .detail,.duo,.info,.sample,.support,.card{animation:reveal linear both;animation-timeline:view();animation-range:entry 0% entry 30%}
 }
 @media(max-width:1150px){
   .hero-inner{min-height:max(610px,59vw)}
@@ -295,8 +291,6 @@ footer{background:var(--night);color:white;padding-block:var(--space) 40px}
   .circle{width:42px;height:42px}
   .foot-main{grid-template-columns:repeat(3,1fr)}
   .foot-main .home{grid-column:1/-1}
-  .developers{grid-template-columns:auto 1fr}
-  .developers .btn{grid-column:2;justify-self:start}
   .landscape h2,.kit>div{font-size:2.32vw}
   .landscape,.kit{background-size:100% 100%}
 }
@@ -313,10 +307,8 @@ footer{background:var(--night);color:white;padding-block:var(--space) 40px}
   .motion{width:40px;height:40px}
   .sky:after{background:linear-gradient(0deg,#04031ed9,transparent 20%)}
   .card{height:clamp(330px,90vw,530px)}
-  .duo,.developers{grid-template-columns:1fr;gap:30px}
+  .duo{grid-template-columns:1fr;gap:30px}
   .duo .assembly{max-width:360px;margin:auto;width:86%}
-  .developers .btn{grid-column:auto}
-  .code-logo{font-size:34px}
   .landscape,.kit{align-items:start;background-size:150% auto;background-position:100% 100%;padding:30px 24px 69vw}
   .landscape h2,.kit>div{max-width:none;font-size:22px}
   .swatches{flex-direction:column}

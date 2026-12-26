@@ -25,3 +25,7 @@ The published organization details are descriptive. Search indexing and how othe
 The source files are tavort.svg and wordmark.svg in public/assets. Their -ink and -white variants use the same geometry. The downloadable tavort-brand.zip contains all six SVGs, high-resolution transparent PNG exports and a short usage note. Keep the kit and page previews synchronized. Typefaces are DM Sans and Fraunces, each with its license in the assets directory.
 
 The home illustration is rendered from the original Tavort symbol. The two campaign portraits are illustrative and do not depict staff or customer endorsements. The hero uses a static WebP and a small canvas for the reflection. It pauses offscreen and starts still for visitors who prefer reduced motion.
+
+## Newsroom, help and search
+
+Edit translations, topics, articles and questions in editorial.mjs. The build generates a separate URL for each article and language. Keep published story slugs stable. The search dialog filters the current language's HTML links locally and does not send queries to a server. The newsroom and help topic filters progressively enhance the full lists. Use Ctrl+K or Command+K to search, and Escape to close.

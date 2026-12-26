@@ -149,3 +149,112 @@ if (scene) {
     scene.querySelector('canvas').hidden=true
   })
 }
+
+// Keep search on this device. Search results are real localized links, including
+// deep links to individual questions and product sections.
+const finder=document.querySelector('#finder')
+const findButton=document.querySelector('.find')
+const input=finder.querySelector('input')
+const results=Array.from(finder.querySelectorAll('.matches a'))
+const resultLabel=finder.querySelector('.find-label')
+const suggestions=resultLabel.textContent
+const normalize=value=>value.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()
+const index=results.map(a=>normalize(a.textContent.replace(a.querySelector('small').textContent,' ')+ ' ' +a.querySelector('small').textContent+' '+a.dataset.keywords))
+function search() {
+  const query=normalize(input.value)
+  const words=query.split(' ')
+  let count=0
+  results.forEach((a,k)=>{
+    a.hidden=query?!words.every(word=>index[k].includes(word)):k>=6
+    if(!a.hidden) count++
+  })
+  resultLabel.textContent=!query?suggestions:count?resultLabel.dataset.label+' ('+count+')':resultLabel.dataset.empty
+}
+if(typeof finder.showModal==='function') {
+  findButton.hidden=false
+  function openFinder(){
+    setMenu(false)
+    languages.open=false
+    input.value=''
+    search()
+    finder.showModal()
+    input.focus()
+  }
+  findButton.addEventListener('click',openFinder)
+  input.addEventListener('input',search)
+  input.addEventListener('keydown',event=>{
+    if(event.isComposing)return
+    const first=results.find(a=>!a.hidden)
+    if(event.key==='Enter') first?.click()
+    if(event.key==='ArrowDown'){event.preventDefault(); first?.focus()}
+  })
+  finder.querySelector('button').addEventListener('click',()=>finder.close())
+  finder.addEventListener('click',event=>{
+    if(event.target===finder||event.target.closest('a')) finder.close()
+  })
+  document.addEventListener('keydown',event=>{
+    if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='k'){
+      event.preventDefault()
+      if(finder.open) finder.close()
+      else openFinder()
+    }
+  })
+}
+
+const filters=document.querySelector('.filters')
+if(filters) {
+  const options=filters.querySelectorAll('button')
+  const topics=document.querySelectorAll('[data-topic]')
+  const show=selected=>{
+    for(const button of options)button.setAttribute('aria-pressed',String(button===selected))
+    for(const item of topics)item.hidden=selected.dataset.filter!=='-1'&&item.dataset.topic!==selected.dataset.filter
+  }
+  filters.hidden=false
+  for(const option of options) option.addEventListener('click',()=>show(option))
+  function openQuestion(){
+    const question=document.getElementById(location.hash.slice(1))
+    if(!question?.matches('.answers details')) return
+    if(question.hidden)show(options[0])
+    question.open=true
+    question.scrollIntoView({block:'start',behavior:'instant'})
+    question.querySelector('summary').focus({preventScroll:true})
+  }
+  openQuestion()
+  window.addEventListener('hashchange',openQuestion)
+  finder.addEventListener('click',event=>{
+    const link=event.target.closest('a')
+    if(link?.hash&&link.href===location.href)openQuestion()
+  })
+}
+
+const share=document.querySelector('.share')
+share?.addEventListener('click',async()=>{
+  const address=location.origin+location.pathname
+  const status=share.nextElementSibling
+  try{
+    await navigator.clipboard.writeText(address)
+    status.textContent=share.dataset.copied
+  }catch{
+    status.textContent=address
+    const range=document.createRange()
+    range.selectNodeContents(status)
+    getSelection().removeAllRanges()
+    getSelection().addRange(range)
+  }
+})
+
+// A small number of compositor-animated points in the sky, with the same
+// pause and off-screen behavior as the water.
+if(scene){
+  const stars=scene.querySelector('.starlight')
+  const group=document.createDocumentFragment()
+  for(let k=1;k<=38;k++){
+    const star=document.createElement('i')
+    star.style.left=(k*39.19%98)+'%'
+    star.style.top=(k*16.7%53)+'%'
+    star.style.animationDelay=-(k*1.74%8)+'s'
+    star.style.animationDuration=(6+k%5)+'s'
+    group.appendChild(star)
+  }
+  stars.appendChild(group)
+}

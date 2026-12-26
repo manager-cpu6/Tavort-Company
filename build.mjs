@@ -1,8 +1,10 @@
 import { cpSync, mkdirSync, rmSync, writeFileSync, readFileSync } from 'node:fs'
 import { copy, languages, products, email } from './content.mjs'
 
+import { stories, edition } from './editorial.mjs'
+
 const origin = 'https://tavort.com'
-const pages = ['', 'products', 'company', 'brand', 'contact', 'privacy']
+const pages = ['', 'products', 'company', 'brand', 'contact', 'privacy', 'newsroom', 'help', ...stories.map(story=>'newsroom/'+story.slug)]
 const locales = Object.keys(languages)
 const url = (lang, page) => '/' + [lang === 'en' ? '' : lang, page].filter(Boolean).map(x => x + '/').join('')
 const write = (file, value) => writeFileSync('dist/' + file, value)
@@ -13,7 +15,8 @@ const symbols = {
   pause:'M9 6v12M15 6v12',
   play:'M7 5v14l11-7z',
   save:'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',
-  code:'M7 7l-5 5 5 5M17 7l5 5-5 5M14 3l-4 18',
+  search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0ZM16 16l5 5',
+  plus:'M4 12h16M12 4v16',
   purpose:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M9 15l2-5 5-2-2 5-5 2Z',
   status:'M3 13h4l3-8 4 14 3-6h4',
   chat:'M21 11a9 8 0 0 1-9 8H5l1-3a9 8 0 1 1 15-5ZM9 11h6',
@@ -40,11 +43,14 @@ const org = {
 }
 function metadata(lang,page,title,description) {
   const canonical=origin+url(lang,page)
+  const article=page.startsWith('newsroom/')
   const schema={'@context':'https://schema.org','@graph':[org,
     {'@type':'WebSite','@id':origin+'/#website',name:'Tavort',url:origin+'/',publisher:{'@id':id},inLanguage:locales},
     {'@type':({company:'AboutPage',contact:'ContactPage',products:'CollectionPage'})[page] || 'WebPage',
       '@id':canonical+'#page',url:canonical,name:title,description,inLanguage:lang,
       isPartOf:{'@id':origin+'/#website'},about:{'@id':id}},
+    ...(article?[{'@type':'Article',headline:title.split(' | ')[0],description,inLanguage:lang,
+      author:{'@id':id},publisher:{'@id':id},mainEntityOfPage:canonical}]:[]),
     ...(!page||page==='products'? products.map((p,i)=>({'@type':'SoftwareApplication',name:p.name,
       url:p.url,'@id':p.url+'#app',operatingSystem:'Web, Android',applicationCategory:i?'MultimediaApplication':'CommunicationApplication',
       description:copy[lang].summaries[i],publisher:{'@id':id}})):[])
@@ -53,7 +59,7 @@ function metadata(lang,page,title,description) {
 <meta name="description" content="${description}">
 <link rel="canonical" href="${canonical}">
 ${[...locales,'x-default'].map(l=>`<link rel="alternate" hreflang="${l}" href="${origin+url(l==='x-default'?'en':l,page)}">`).join('\n')}
-<meta property="og:type" content="website"><meta property="og:site_name" content="Tavort">
+<meta property="og:type" content="${article?'article':'website'}"><meta property="og:site_name" content="Tavort">
 <meta property="og:title" content="${title}"><meta property="og:description" content="${description}">
 <meta property="og:url" content="${canonical}"><meta property="og:image" content="${origin}/assets/share.jpg">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
@@ -61,7 +67,10 @@ ${[...locales,'x-default'].map(l=>`<link rel="alternate" hreflang="${l}" href="$
 <script type="application/ld+json">${JSON.stringify(schema).replaceAll('<','\\u003c')}</script>`
 }
 function render(lang,page) {
-  const t = copy[lang], n = t.nav
+  const t=copy[lang], e=edition[lang]
+  const n=[...t.nav,e.news,e.help,...e.items.map(item=>item.title)]
+  const i=pages.indexOf(page)
+  const descriptions=[t.intro,t.productIntro,t.companyIntro,t.brandIntro,t.contactIntro,t.privacyIntro,e.newsIntro,e.helpIntro,...e.items.map(item=>item.summary)]
   const link = (i, label=n[i], cls='') => `<a class="${cls}" href="${url(lang,pages[i])}" ${page===pages[i]?'aria-current="page"':''}>${label}</a>`
   const cta = (i,label,cls='btn') => link(i,label+icon('right'),cls)
   const textLink = (i,label) => cta(i,label,'text-link')
@@ -69,8 +78,9 @@ function render(lang,page) {
   const brand = link(0,logo,'home')
   const header = `<a href="#main" class="skip">${t.skip}</a>
   <header id="top" class="${!page?'floating':''}"><div class="wrap bar">${brand}
-    <nav id="navigation">${[0,1,2,3].map(i=>link(i)).join('')}${link(4,n[4],'mobile-contact')}</nav>
+    <nav id="navigation">${[1,2,6,3,7].map(k=>link(k)).join('')}${link(4,n[4],'mobile-contact')}</nav>
     <div class="tools">
+      <button class="find" aria-haspopup="dialog" aria-controls="finder" aria-label="${e.search}" hidden>${icon('search')}</button>
       <details class="languages"><summary aria-label="${t.language}">${icon('globe')}${lang.toUpperCase()}${icon('down')}</summary>
         <div>${locales.map(l=>`<a lang="${l}" hreflang="${l}" href="${url(l,page==='404'?'':page)}" ${l===lang?'aria-current="true"':''}>${languages[l]}${l===lang?icon('check'):''}</a>`).join('')}</div>
       </details>
@@ -80,9 +90,9 @@ function render(lang,page) {
   </div></header>`
   const footer = `<footer><div class="wrap">
     <div class="foot-main">${brand}
-      <div class="links"><strong>${n[1]}</strong>${products.map(p=>outside(p.url,p.name)).join('')}${outside('https://docs.numelixa.com/', t.docs)}</div>
-      <div class="links"><strong>${n[2]}</strong>${link(2,t.about)}${link(3,t.press)}${link(4,n[4])}</div>
-      <div class="links"><strong>${t.support}</strong>${products.map(p=>outside(p.support,p.name)).join('')}</div>
+      <div class="links"><strong>${n[1]}</strong>${products.map(p=>outside(p.url,p.name)).join('')}</div>
+      <div class="links"><strong>${n[2]}</strong>${link(2,t.about)}${link(6)}${link(3,t.press)}${link(4,n[4])}</div>
+      <div class="links"><strong>${t.support}</strong>${link(7)}${products.map(p=>outside(p.support,p.name)).join('')}</div>
     </div>
     <div class="row fine"><span dir="ltr">© ${new Date().getUTCFullYear()} Tavort</span>${link(5)}
     <a dir="ltr" href="mailto:${email}">${email}</a><a class="top" href="#top">${t.back} ${icon('up')}</a></div>
@@ -101,10 +111,55 @@ function render(lang,page) {
     <div class="assembly" aria-hidden="true">${mark}</div>
     <div>${label(t.company)}<h2>${t.storyTitle}</h2><p>${t.focus}</p>${cta(2,t.about,'btn ink')}</div>
   </div></aside>`
-  const developer = `<section class="wrap developers">
-    <span class="code-logo">${icon('code')}</span>
-    <div>${label(t.dev)}<h2>${t.devTitle}</h2><p>${t.devText}</p></div>
-    ${outside('https://docs.numelixa.com/',t.docs,'btn ink')}</section>`
+  const filters=`<div class="wrap filters" hidden role="group" aria-label="${e.filter}">
+    ${[e.all,...stories.map(story=>story.topic)].map((text,index)=>`<button data-filter="${index-1}" aria-pressed="${!index}">${text}</button>`).join('')}
+  </div>`
+  const cover=index=>`<div class="cover cover-${index}" aria-hidden="true">${index===0?mark:art(index-1)}</div>`
+  const listStories=(skip=-1)=>`<div class="wrap headlines ${skip<0?'':'pair'}">
+    ${stories.map(({topic},index)=>index===skip?'':`<a class="story" data-topic="${index}" href="${url(lang,pages[index+8])}">
+      ${cover(index)}<span class="topic">${topic}</span><h3>${e.items[index].title}</h3>
+      <span class="text-link">${e.read}${icon('right')}</span></a>`).join('')}
+  </div>`
+  const newsTeaser=`<section class="news-section">
+    <div class="wrap row"><h2>${e.latest}</h2>${textLink(6,e.view)}</div>${listStories()}
+  </section>`
+  const press=`<aside class="press wrap"><div><h2>${e.media}</h2><p>${e.pressNote}</p></div>
+    <div>${cta(4,n[4],'btn ink')}${textLink(3,t.press)}</div></aside>`
+  const article=index=>{
+    const item=e.items[index]
+    const next=index?outside(products[index-1].url,t.open+' '+products[index-1].name,'btn ink'):cta(3,t.press,'btn ink')
+    return `<article class="reading wrap"><div class="progress" aria-hidden="true"></div>
+      <div class="crumb">${link(6)} / <bdi>${stories[index].topic}</bdi></div>
+      <h1>${item.title}</h1><p>${item.summary}</p>
+      <div class="share-line"><button data-copied="${e.copied}" class="share">${icon('copy')}${e.copy}</button><span role="status"></span></div>
+      ${cover(index)}
+      ${item.sections.map(([title,content])=>`<section><h2>${title}</h2><p>${content}</p></section>`).join('')}
+      <div class="actions">${next}${textLink(6,e.back)}</div></article>
+      <section class="news-section related"><div class="wrap"><h2>${e.related}</h2></div>${listStories(index)}</section>`
+  }
+  const helpLink=`<aside class="wrap help-link"><h2>${e.moreHelp}</h2>${cta(7,e.help,'btn ink')}</aside>`
+  const answers=[link(1,t.our,'text-link'),link(3,t.press,'text-link'),...products.flatMap((p,index)=>[
+    link(1,p.name,'text-link').replace('/products/','/products/#'+p.name.toLowerCase()),outside(p.support,t.support)
+  ])]
+  const questions=`<div class="wrap answers">
+    ${e.faq.map(([topic,q,a],index)=>`<details name="question" id="q${index}" data-topic="${topic}">
+      <summary><span><small>${stories[topic].topic}</small>${q}</span>${icon('plus')}</summary>
+      <div><p>${a}</p>${answers[index]}</div>
+    </details>`).join('')}
+    <section class="direct"><h2>${e.moreHelp}</h2>
+      ${products.map(p=>outside(p.support,badge(p)+p.name,'support')).join('')}
+      ${textLink(4,t.partners)}</section>
+    </div>`
+  const searchItem=(href,title,keywords,group)=>`<a href="${href}" data-keywords="${keywords.replaceAll('"','&quot;')}"><span><small>${group}</small>${title}</span>${icon('right')}</a>`
+  const finder=`<dialog id="finder" aria-label="${e.search}">
+    <div class="input-line">${icon('search')}<input type="search" autocomplete="off" aria-label="${e.search}" placeholder="${e.hint}" autofocus>
+    <button type="button" aria-label="${e.close}">${icon('close')}</button></div>
+    <div class="find-label" role="status" data-empty="${e.empty}" data-label="${e.results}">${e.suggestions}</div>
+    <div class="matches">
+      ${products.map((p,k)=>searchItem(url(lang,'products')+'#'+p.name.toLowerCase(),p.name,t.summaries[k],n[1])).join('')}
+      ${[6,7,3,4,2,1,0,5,8,9,10].map(k=>searchItem(url(lang,pages[k]),n[k],descriptions[k]+' '+pages[k],k>=8?e.news:'Tavort')).join('')}
+      ${e.faq.map(([topic,q,a],index)=>searchItem(url(lang,'help')+'#q'+index,q,a,e.help+' · '+stories[topic].topic)).join('')}
+    </div></dialog>`
   const brandKit = `<div class="wrap brand-page">
     <div class="kit"><div><p>${t.meaning}</p><a href="/assets/tavort-brand.zip" class="btn ink" download>${t.assets} ${icon('save')}</a></div></div>
     <div class="choices" role="group" aria-label="${t.colors}">${t.variants.map((v,i)=>`<button data-variant="${['','-ink','-white'][i]}" aria-pressed="${!i}">${v}</button>`).join('')}</div>
@@ -121,7 +176,7 @@ function render(lang,page) {
     '':`<section class="hero">
       <div class="sky" aria-hidden="true">
         <img fetchpriority="high" src="/assets/horizon.webp" alt="" width="1774" height="887">
-        <canvas></canvas><i class="glint"></i><i class="glint"></i>
+        <canvas></canvas><div class="starlight"></div><i class="glint"></i><i class="glint"></i>
       </div>
       <div class="wrap hero-inner">
         <div class="hero-copy">
@@ -134,24 +189,25 @@ function render(lang,page) {
         </div>
       </div>
     </section>
-    <section class="wrap showcase" id="products"><div class="row"><h2>${t.our}</h2>${textLink(1,t.all)}</div>${cards}</section>${more}${developer}`,
+    <section class="wrap showcase" id="products"><div class="row"><h2>${t.our}</h2>${textLink(1,t.all)}</div>${cards}</section>${more}${newsTeaser}`,
     products:lead(t.productTitle,t.productIntro,n[1])+`<div class="wrap stack">${products.map((p,i)=>`<section id="${p.name.toLowerCase()}" class="detail">
       <div class="plate c${i}">${art(i)}</div>
       <div><h2>${badge(p)}<bdi>${p.name}</bdi></h2><p>${t.features[i][0]}</p>
       <ul>${t.features[i].slice(1).map(f=>`<li>${icon('check')}${f}</li>`).join('')}</ul>
       <div class="actions">${outside(p.url, t.open+' <bdi>'+p.name+'</bdi>', 'btn')}${outside(p.support,t.support)}
-      </div></div></section>`).join('')}</div>`+developer+more,
+      </div></div></section>`).join('')}</div>`+helpLink,
     company:lead(t.companyTitle,t.companyIntro,n[2])+`<div class="wrap"><div class="landscape"><h2>${t.story}</h2></div>
       <section class="principles"><h2>${t.approach}</h2>${rows(t.principles)}</section><section class="showcase"><h2>${t.our}</h2>${cards}</section></div>`,
     brand:lead(t.brandTitle,t.brandIntro,n[3])+brandKit,
     contact:lead(t.contactTitle,t.contactIntro,t.partners)+`<div class="wrap contact">${contact}${textLink(3,t.press)}<h2>${t.support}</h2><p>${t.contactHint}</p>
-      ${products.map(p=>outside(p.support,badge(p)+p.name,'support')).join('')}</div>`,
+      ${products.map(p=>outside(p.support,badge(p)+p.name,'support')).join('')}</div>`+helpLink,
+    newsroom:lead(e.news,e.newsIntro)+filters+listStories()+press,
+    help:lead(e.help,e.helpIntro)+filters+questions,
     privacy:lead(t.privacyTitle,t.privacyIntro)+`<div class="wrap policy">${rows(t.privacy)}${contact}</div>`,
     '404':lead('404',t.missing)+`<div class="wrap missing">${cta(0,n[0])}</div>`
   }
-  const i = pages.indexOf(page)
   const title = !page?'Tavort — '+t.headline.join(' ').replace(/\.$/,''):n[i]+' | Tavort'
-  const desc = [t.intro,t.productIntro,t.companyIntro,t.brandIntro,t.contactIntro,t.privacyIntro][i]
+  const desc = descriptions[i]
   return `<!doctype html>
 <html lang="${lang}" dir="${lang==='ar'?'rtl':'ltr'}">
 <head>
@@ -162,8 +218,9 @@ ${i<0?'<title>404 | Tavort</title><meta name="robots" content="noindex">':metada
 <link rel="apple-touch-icon" href="/assets/icon.png">
 <link rel="preload" href="/assets/dm-700.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/corporate.css">
 <script src="/site.js" defer></script>
-</head><body>${header}<main id="main">${bodies[page]}</main>${footer}</body></html>`
+</head><body>${header}<main id="main">${i>=8?article(i-8):bodies[page]}</main>${footer}${finder}</body></html>`
 }
 
 const locations = []
@@ -188,7 +245,7 @@ write('llms.txt',`# Tavort
 
 ## Official pages
 
-${pages.slice(1).map((p,i)=>`- [${copy.en.nav[i+1]}](${origin}/${p}/)`).join('\n')}
+${pages.slice(1).map((p,i)=>`- [${[...copy.en.nav,edition.en.news,edition.en.help,...edition.en.items.map(item=>item.title)][i+1]}](${origin}/${p}/)`).join('\n')}
 
 ## Products
 

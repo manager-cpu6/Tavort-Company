@@ -7,8 +7,8 @@ const read=path=>readFileSync('dist'+path,'utf8')
 const origin='https://tavort.com'
 const paths=Array.from(read('/sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g), m=>new URL(m[1]).pathname)
 
-test('all locales and all six pages are in the sitemap',()=>{
-  assert.equal(new Set(paths).size,6*Object.keys(languages).length)
+test('all locales and all public routes are in the sitemap',()=>{
+  assert.equal(new Set(paths).size,11*Object.keys(languages).length)
   for (const lang of Object.keys(languages)) {
     assert.deepEqual(Object.keys(copy[lang]).sort(),Object.keys(copy.en).sort())
     assert.equal(copy[lang].nav.length,6)
@@ -58,5 +58,19 @@ test('motion controls and hero artwork have localized fallbacks',()=>{
     const home=read((lang==='en'?'/':'/'+lang+'/')+'index.html')
     for(const label of copy[lang].motion) assert.ok(home.includes(label))
     assert.ok(home.includes('/assets/horizon.webp'))
+  }
+})
+
+test('every page includes local search and excludes product documentation',()=>{
+  for(const path of paths){
+    const html=read(path+'index.html')
+    assert.ok(html.includes('<dialog id="finder"'))
+    assert.doesNotMatch(html,/docs\.numelixa\.com|developer API|API documentation|Hagaha API-ga|دليل المطورين/i)
+    if (path.endsWith('/help/')) assert.equal(html.match(/<details name="question"/g).length,6)
+    if (path.endsWith('/newsroom/')) assert.equal(html.match(/class="story"/g).length,3)
+    if(path.includes('/newsroom/')&&!path.endsWith('/newsroom/')){
+      assert.match(html,/"@type":"Article"/)
+      assert.equal(html.match(/class="story"/g).length,2)
+    }
   }
 })
