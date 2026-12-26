@@ -35,7 +35,7 @@ export function center({a,logo,icon,rows,outside,badge,products}){
  <div id="pass-actions" hidden><div class="actions"><button class="btn" id="copy-id">${a.copy} ${icon('copy')}</button><button class="text-link" id="save-qr">${a.save} ${icon('save')}</button></div>
  <small>${a.qr}</small><div class="actions">${outside('https://www.numelixa.com/tavort',a.manage)}<button id="logout" class="text-link">${a.out}</button></div></div>
  <small role="status" id="pass-state">${a.loading}</small>
- <div class="actions">${outside('https://www.numelixa.com/tavort?admin=1',a.admin)}</div></div>
+ </div>
  <div class="id-card" dir="ltr"><div class="row">${logo}<b>Tavort ID</b></div>
  <div><h2 dir="auto" id="pass-name">${a.title}</h2><code id="pass-number">TV •••• •••• •••• ••••</code></div>
  <canvas width="264" height="264" id="pass-qr" aria-label="Tavort ID QR" hidden></canvas></div></section>
