@@ -268,8 +268,8 @@ if(center){
   const canvas=el('pass-qr')
   const ctx=canvas.getContext('2d')
   async function call(action=''){
-    const response=await fetch('/api/account'+(action?'?'+action+'=1&lang='+language:''),{
-      method:action?'POST':'GET',headers:{'X-Tavort':'account'},cache:'no-store',redirect:'error'
+    const response=await fetch('/api/account/'+(action?'?'+action+'=1&lang='+language:''),{
+      method:action?'POST':'GET',headers:{'X-Tavort':'account'},cache:'no-store',mode:'same-origin',redirect:'follow'
     })
     if(!response.ok)throw Error()
     return response.json()
@@ -296,6 +296,7 @@ if(center){
   el('signin').onclick=async event=>{
     const button=event.currentTarget
     button.disabled=true
+    status.textContent=''
     try{
       const {url}=await call('start')
       const dest=new URL(url)

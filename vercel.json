@@ -2,6 +2,7 @@
   "buildCommand": "npm test",
   "outputDirectory": "dist",
   "trailingSlash": true,
+  "redirects": [{"source":"/admin/","destination":"https://www.numelixa.com/tavort?admin=1","permanent":false}],
   "headers": [
     {
       "source": "/(.*)",
