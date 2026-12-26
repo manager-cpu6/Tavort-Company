@@ -4,7 +4,7 @@
 
 ## Local development
 
-Use Node.js 22 or later. No package installation, API keys or database are required.
+Use Node.js 22 or later. Run `npm install` first. The static preview does not run the Vercel account API. Live sign-in requires the production Numelixa consent flow. Only the display name and Tavort ID are shared.
 
 - `npm test` builds and checks the static site, links, translations and metadata.
 - `npm start` builds and serves it at http://localhost:3000 using Python 3.

@@ -38,6 +38,6 @@ export function center({a,logo,icon,rows,outside,badge,products}){
  <div class="id-card" dir="ltr"><div class="row">${logo}<b>Tavort ID</b></div>
  <div><h2 dir="auto" id="pass-name">${a.title}</h2><code id="pass-number">TV •••• •••• •••• ••••</code></div>
  <canvas width="264" height="264" id="pass-qr" aria-label="Tavort ID QR" hidden></canvas></div></section>
- <section class="wrap launch"><h2>${a.apps}</h2><div class="grid">${products.map((p,i)=>outside(i?'https://quickdl.site/tavort':'https://www.numelixa.com/dashboard',p.name,'support',badge(p))).join('')}</div></section>
+ <section class="wrap launch"><h2>${a.apps}</h2><div class="grid">${products.map((p,i)=>outside(i?'https://quickdl.site/':'https://www.numelixa.com/dashboard',p.name,'support',badge(p))).join('')}</div></section>
  <section class="wrap principles">${rows(a.features)}</section>`
 }
