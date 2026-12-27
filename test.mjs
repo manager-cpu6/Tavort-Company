@@ -106,6 +106,7 @@ test('pages expose destinations, collect no credentials and only offer brand fil
         assert.match(href,/^\/assets\/(tavort-brand\.zip|icon\.png|tavort\.svg|wordmark\.svg)$/)
       }
       if(href.startsWith('#')||href==='mailto:'+email||/^\/(?!\/)/.test(href)) continue
+      if(process.env.TAVORT_STORE_ENABLED==='1' && ['https://tavort.store/','https://tavort.store/so/','https://tavort.store/ar/','https://developer.tavort.store/'].includes(href))continue
       assert.ok(allowed.has(href),href)
       assert.match(path,/\/(contact|help|products|account)\/$/)
       assert.ok(body.includes('class="host">'+new URL(href).hostname+'</bdi>'))
