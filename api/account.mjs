@@ -31,13 +31,13 @@ export default async function handler(req,res){
   if(!params.has('start')&&!params.has('register'))return reply(400,{error:'request'})
   const state=random(),verifier=random(),challenge=createHash('sha256').update(verifier).digest('base64url')
   const lang=['ar','so'].includes(params.get('lang'))?params.get('lang'):'en'
-  res.setHeader('Set-Cookie',cookie(flow,[state,verifier,lang].join('.'),600))
+  res.setHeader('Set-Cookie',cookie(flow,[state,verifier,lang,params.get('return')==='store'?'store':'account'].join('.'),600))
   return reply(200,{url:issuer+'/identity?open=1&'+new URLSearchParams({app:'tavort',state,challenge,...(params.has('register')?{view:'register'}:{})})})
  }
  if(req.method!=='GET')return reply(405,{error:'method'})
  if(params.has('code')){
-  const [state,verifier,lang]=(req.cookies?.[flow]||'').split('.')
-  const path=(['ar','so'].includes(lang)?'/'+lang:'')+'/account/'
+  const [state,verifier,lang,next]=(req.cookies?.[flow]||'').split('.')
+  const path=(['ar','so'].includes(lang)?'/'+lang:'')+ (next==='store'?'/store/':'/account/')
   const code=params.get('code')
   if(!valid(state)||state!==params.get('state')||!valid(verifier)||!valid(code))return redirect(path+'?retry=1')
   res.setHeader('Set-Cookie',cookie(flow,'',0))

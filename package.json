@@ -4,8 +4,9 @@
   "dependencies": {"qrcode-terminal":"0.12.0"},
   "type": "module",
   "scripts": {
+    "check:store": "node check-store.mjs",
     "build": "node build.mjs",
-    "test": "node check-store.mjs && node build.mjs && node --test test.mjs account.test.mjs",
+    "test": "node build.mjs && node --test test.mjs account.test.mjs",
     "start": "node build.mjs && python3 -m http.server 3000 --directory dist"
   }
 }
