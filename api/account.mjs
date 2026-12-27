@@ -6,8 +6,8 @@ const flow='__Host-tv-flow', access='__Host-tv-access'
 const valid=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{43}$/.test(v)
 const random=()=>randomBytes(32).toString('base64url')
 const cookie=(name,value,age)=>name+'='+value+'; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age='+age
-async function send(op,key,verifier){
- const reply=await fetch(issuer,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify({app:'tavort',op,key,verifier}),signal:AbortSignal.timeout(8000)})
+async function send(app,op,key,verifier){
+ const reply=await fetch(issuer,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify({app,op,key,verifier}),signal:AbortSignal.timeout(8000)})
  if(reply.status===403)return null
  if(!reply.ok)throw Error('Unavailable')
  return reply.json()
@@ -20,29 +20,32 @@ export default async function handler(req,res){
  const redirect=where=>{res.setHeader('Location',where);res.status(303).end()}
  const session=req.cookies?.[access]
  const reply=(status,obj)=>res.status(status).json(obj)
- if(req.headers.host!=='tavort.com')return reply(403,{error:'host'})
+ const host=req.headers.host
+ const app=host==='tavort.store'?'store':host==='developer.tavort.store'?'publisher':'tavort'
+ if(!['tavort.com','tavort.store','developer.tavort.store'].includes(host))return reply(403,{error:'host'})
  if(req.method==='POST'){
-  if(req.headers.origin!=='https://tavort.com'||req.headers['x-tavort']!=='account')return reply(403,{error:'origin'})
+  if(req.headers.origin!=='https://'+host||req.headers['x-tavort']!=='account')return reply(403,{error:'origin'})
   if(params.has('logout')){
    res.setHeader('Set-Cookie',[cookie(access,'',0),cookie(flow,'',0)])
-   if(valid(session))try{await send('logout',session)}catch{return reply(503,{error:'offline'})}
+   if(valid(session))try{await send(app,'logout',session)}catch{return reply(503,{error:'offline'})}
    return reply(200,{ok:true})
   }
   if(!params.has('start')&&!params.has('register'))return reply(400,{error:'request'})
   const state=random(),verifier=random(),challenge=createHash('sha256').update(verifier).digest('base64url')
   const lang=['ar','so'].includes(params.get('lang'))?params.get('lang'):'en'
-  res.setHeader('Set-Cookie',cookie(flow,[state,verifier,lang].join('.'),600))
-  return reply(200,{url:issuer+'/identity?open=1&'+new URLSearchParams({app:'tavort',state,challenge,...(params.has('register')?{view:'register'}:{})})})
+  res.setHeader('Set-Cookie',cookie(flow,[state,verifier,lang,['store','publish'].includes(params.get('return'))?params.get('return'):'account'].join('.'),600))
+  return reply(200,{url:issuer+'/identity?open=1&'+new URLSearchParams({app,state,challenge,...(params.has('register')?{view:'register'}:{})})})
  }
  if(req.method!=='GET')return reply(405,{error:'method'})
  if(params.has('code')){
-  const [state,verifier,lang]=(req.cookies?.[flow]||'').split('.')
-  const path=(['ar','so'].includes(lang)?'/'+lang:'')+'/account/'
+  const [state,verifier,lang,next]=(req.cookies?.[flow]||'').split('.')
+  const prefix=['ar','so'].includes(lang)?'/'+lang:''
+  const path=app==='publisher'?'/':app==='store'?prefix+'/':next==='publish'?'/publish/':prefix+(next==='store'?'/store/':'/account/')
   const code=params.get('code')
   if(!valid(state)||state!==params.get('state')||!valid(verifier)||!valid(code))return redirect(path+'?retry=1')
   res.setHeader('Set-Cookie',cookie(flow,'',0))
   try{
-   const data=await send('exchange',code,verifier)
+   const data=await send(app,'exchange',code,verifier)
    if(!valid(data?.key))return redirect(path+'?retry=1')
    res.setHeader('Set-Cookie',[cookie(flow,'',0),cookie(access,data.key,365*86400)])
    return redirect(path)
@@ -50,7 +53,7 @@ export default async function handler(req,res){
  }
  if(!valid(session))return reply(200,{profile:null})
  try{
-  const data=await send('me',session)
+  const data=await send(app,'me',session)
   if(!data)res.setHeader('Set-Cookie',cookie(access,'',0))
   if(!data)return reply(200,{profile:null})
   res.setHeader("Set-Cookie",cookie(access,session,365*86400))

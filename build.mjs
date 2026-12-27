@@ -1,3 +1,4 @@
+import {storefront,storeCopy} from './store.mjs'
 import {accountCopy,center} from './account.mjs'
 import { cpSync, mkdirSync, rmSync, writeFileSync, readFileSync } from 'node:fs'
 import { copy, languages, products, email } from './content.mjs'
@@ -5,12 +6,13 @@ import { copy, languages, products, email } from './content.mjs'
 import { stories, edition } from './editorial.mjs'
 
 const origin = 'https://tavort.com'
-const pages = ['', 'products', 'company', 'brand', 'contact', 'privacy', 'newsroom', 'help', ...stories.map(story=>'newsroom/'+story.slug),'account']
+const pages = ['', 'products', 'company', 'brand', 'contact', 'privacy', 'newsroom', 'help', ...stories.map(story=>'newsroom/'+story.slug),'account','store']
 const locales = Object.keys(languages)
 const url = (lang, page) => '/' + [lang === 'en' ? '' : lang, page].filter(Boolean).map(x => x + '/').join('')
 const write = (file, value) => writeFileSync('dist/' + file, value)
 rmSync('dist',{recursive:true,force:true})
 cpSync('public','dist',{recursive:true})
+write('site.js',readFileSync('public/site.js','utf8')+'\n'+readFileSync('store-ui.js','utf8'))
 const symbols = {
   descend:'M12 3v18m-7-7 7 7 7-7',
   pause:'M9 6v12M15 6v12',
@@ -60,6 +62,7 @@ function metadata(lang,page,title,description) {
       {'@type':'WebApplication',name:'Tavort Account',url:origin+'/account/',operatingSystem:'Web',description:devCopy[lang][6],publisher:{'@id':id}},
       {'@type':'WebAPI','@id':developers+'#api',name:'Continue with Tavort',url:developers,documentation:developers+'docs',description:devCopy[lang][2],provider:{'@id':id}}
     ]:[]),
+    ...(page==='store'?['Numelixa','DL-Tavort'].map((name,i)=>({'@type':'MobileApplication',operatingSystem:'Android',name,description:storeCopy[lang][26+i],publisher:{'@id':id},url:canonical+'#'+name.toLowerCase(),image:origin+'/assets/'+(i?'dl-tavort':'numelixa-app')+'.webp',downloadUrl:origin+'/api/store?download='+name.toLowerCase()})):[]),
     ...(article?[{'@type':'Article',headline:title.split(' | ')[0],description,inLanguage:lang,
       author:{'@id':id},publisher:{'@id':id},mainEntityOfPage:canonical}]:[]),
     ...(!page||page==='products'? products.map((p,i)=>({'@type':'SoftwareApplication',name:p.name,
@@ -79,9 +82,9 @@ ${[...locales,'x-default'].map(l=>`<link rel="alternate" hreflang="${l}" href="$
 }
 function render(lang,page) {
   const t=copy[lang], e=edition[lang], a=accountCopy[lang]
-  const n=[...t.nav,e.news,e.help,...e.items.map(item=>item.title),a.title]
+  const n=[...t.nav,e.news,e.help,...e.items.map(item=>item.title),a.title,storeCopy[lang][0]]
   const i=pages.indexOf(page)
-  const descriptions=[t.intro,t.productIntro,t.companyIntro,t.brandIntro,t.contactIntro,t.privacyIntro,e.newsIntro,e.helpIntro,...e.items.map(item=>item.summary),a.intro]
+  const descriptions=[t.intro,t.productIntro,t.companyIntro,t.brandIntro,t.contactIntro,t.privacyIntro,e.newsIntro,e.helpIntro,...e.items.map(item=>item.summary),a.intro,storeCopy[lang][2]]
   const link = (i, label=n[i], cls='') => `<a class="${cls}" href="${url(lang,pages[i])}" ${page===pages[i]?'aria-current="page"':''}>${label}</a>`
   const cta = (i,label,cls='btn') => link(i,label+icon('right'),cls)
   const textLink = (i,label) => cta(i,label,'text-link')
@@ -95,7 +98,7 @@ function render(lang,page) {
   const brand = link(0,logo,'home')
   const header = `<a href="#main" class="skip">${t.skip}</a>
   <header id="top" class="${!page?'floating':''}"><div class="wrap bar">${brand}
-    <nav id="navigation">${[1,2,6,3,7].map(k=>link(k)).join('')}${link(11,a.title,'mobile-contact')}${link(4,n[4],'mobile-contact')}</nav>
+    <nav id="navigation">${[1,12,2,6,7].map(k=>link(k)).join('')}${link(11,a.title,'mobile-contact')}${link(4,n[4],'mobile-contact')}</nav>
     <div class="tools">
       <button class="find" aria-haspopup="dialog" aria-controls="finder" aria-label="${e.search}" hidden>${icon('search')}</button>
       <details class="languages"><summary aria-label="${t.language}">${icon('globe')}${lang.toUpperCase()}${icon('down')}</summary>
@@ -110,7 +113,7 @@ function render(lang,page) {
   const platform=`<section class="wrap tv-platform" id="developers"><div><small>${a.title}</small><h2>${dev[5]}</h2><p>${dev[6]}</p>${textLink(11,a.title)}</div><div><small>${dev[0]}</small><h2>${dev[1]}</h2><p>${dev[2]}</p><div class="actions">${outside(developers,dev[3])}${outside(developers+'docs',dev[4])}</div></div></section>`
   const footer = `<footer><div class="wrap">
     <div class="foot-main">${brand}
-      <div class="links"><strong>${n[1]}</strong>${link(11,a.title)}${developerLink}${products.map(p=>productLink(p)).join('')}</div>
+      <div class="links"><strong>${n[1]}</strong>${link(12)}${link(11,a.title)}${developerLink}${products.map(p=>productLink(p)).join('')}</div>
       <div class="links"><strong>${n[2]}</strong>${link(2,t.about)}${link(6)}${link(3,t.press)}${link(4,n[4])}</div>
       <div class="links"><strong>${t.support}</strong>${link(7)}${products.map(p=>supportLink(p)).join('')}</div>
     </div>
@@ -177,7 +180,7 @@ function render(lang,page) {
     <div class="find-label" role="status" data-empty="${e.empty}" data-label="${e.results}">${e.suggestions}</div>
     <div class="matches">
       ${products.map((p,k)=>searchItem(url(lang,'products')+'#'+p.name.toLowerCase(),p.name,t.summaries[k],n[1])).join('')}
-      ${[11,6,7,3,4,2,1,0,5,8,9,10].map(k=>searchItem(url(lang,pages[k]),n[k],descriptions[k]+' '+pages[k],k>=8&&k<=10?e.news:'Tavort')).join('')}
+      ${[12,11,6,7,3,4,2,1,0,5,8,9,10].map(k=>searchItem(url(lang,pages[k]),n[k],descriptions[k]+' '+pages[k],k>=8&&k<=10?e.news:'Tavort')).join('')}
       ${e.faq.map(([topic,q,a],index)=>searchItem(url(lang,'help')+'#q'+index,q,a,e.help+' · '+stories[topic].topic)).join('')}
     </div></dialog>`
   const brandKit = `<div class="wrap brand-page">
@@ -209,7 +212,8 @@ function render(lang,page) {
         </div>
       </div>
     </section>
-    <section class="wrap showcase" id="products"><div class="row"><h2>${t.our}</h2>${textLink(1,t.all)}</div>${cards}</section>${more}<section class="wrap tv-spot"><div><small>${dev[0]}</small><h2>${dev[1]}</h2></div>${developerLink}</section>${newsTeaser}`,
+    <section class="wrap showcase" id="products"><div class="row"><h2>${t.our}</h2>${textLink(1,t.all)}</div>${cards}<div class="actions">${cta(12,'Tavort Store · Android','btn ink')}</div></section>${more}<section class="wrap tv-spot"><div><small>${dev[0]}</small><h2>${dev[1]}</h2></div>${developerLink}</section>${newsTeaser}`,
+    store:storefront(lang,icon)+`<div class="wrap"><a class="btn ink" href="/publish/">${dev[0]} · Tavort Store ${icon('right')}</a></div>`,
     account:center({a,logo,icon,rows,outside,badge,products})+platform,
     products:lead(t.productTitle,t.productIntro,n[1])+`<div class="wrap stack">${products.map((p,i)=>`<section id="${p.name.toLowerCase()}" class="detail">
       <div class="plate c${i}">${art(i)}</div>
@@ -264,7 +268,7 @@ write('llms.txt',`# Tavort
 
 > ${copy.en.companyIntro} Tavort is the company behind Numelixa and QuickDL.
 
-## Accounts and integration
+## Android apps\n\n[Tavort Store](https://tavort.com/store/) distributes the official Numelixa and DL-Tavort Android apps.\n\n## Accounts and integration
 
 - [Tavort Account](https://tavort.com/account/) lets users choose an identity and manage connected applications.
 - [Tavort Developers](https://developer.tavort.com/) provides application registration and credentials for server-side integrations.
@@ -273,7 +277,7 @@ write('llms.txt',`# Tavort
 
 ## Official pages
 
-${pages.slice(1).map((p,i)=>`- [${[...copy.en.nav,edition.en.news,edition.en.help,...edition.en.items.map(item=>item.title),accountCopy.en.title][i+1]}](${origin}/${p}/)`).join('\n')}
+${pages.slice(1).map((p,i)=>`- [${[...copy.en.nav,edition.en.news,edition.en.help,...edition.en.items.map(item=>item.title),accountCopy.en.title,'Tavort Store'][i+1]}](${origin}/${p}/)`).join('\n')}
 
 ## Products
 
@@ -281,3 +285,5 @@ ${products.map((p,i)=>`- [${p.name}](${p.url}): ${copy.en.summaries[i]}`).join('
 
 Business and press inquiries: ${email}
 `)
+
+await import('./marketplace.mjs')
