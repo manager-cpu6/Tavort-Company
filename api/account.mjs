@@ -44,7 +44,7 @@ export default async function handler(req,res){
   try{
    const data=await send('exchange',code,verifier)
    if(!valid(data?.key))return redirect(path+'?retry=1')
-   res.setHeader('Set-Cookie',[cookie(flow,'',0),cookie(access,data.key,90*86400)])
+   res.setHeader('Set-Cookie',[cookie(flow,'',0),cookie(access,data.key,365*86400)])
    return redirect(path)
   }catch{return redirect(path+'?retry=1')}
  }
@@ -53,6 +53,7 @@ export default async function handler(req,res){
   const data=await send('me',session)
   if(!data)res.setHeader('Set-Cookie',cookie(access,'',0))
   if(!data)return reply(200,{profile:null})
+  res.setHeader("Set-Cookie",cookie(access,session,365*86400))
   const qr=new QRCode(2,0)
   qr.addData(data.id)
   qr.make()

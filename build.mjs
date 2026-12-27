@@ -34,6 +34,12 @@ const symbols = {
 const icon = name => `<svg class="ic ${name}" aria-hidden="true" viewBox="0 0 24 24"><path d="${symbols[name]}"/></svg>`
 const mark = readFileSync('public/assets/tavort.svg','utf8').replace('<svg ','<svg aria-hidden="true" ')
 const logo = `<span dir="ltr" class="logo">${mark.replace('fill="#5439ed"','fill="currentColor"')}Tavort</span>`
+const developers='https://developer.tavort.com/'
+const devCopy={
+ en:['Developers','Add Tavort sign-in to your website','Register a web app and get a Client ID and Client Secret. Set your callback, verify your domain and submit your app for review before connecting users.','Developer console','Read the guide','Sign in with an account you control','Choose an account, see what an app requests and remove access when you want.'],
+ so:['Horumariyeyaasha','Ku dar gelitaanka Tavort boggaaga','Diiwaangeli app-kaaga si aad u hesho Client ID iyo Client Secret. Ku dar callback-ka, xaqiiji domain-kaaga, kadibna codso in la eego app-ka ka hor inta aan dadku adeegsan.','Maamul app-yada','Akhri hagaha','Adiga ayaa maamula akoonkaaga','Dooro akoon, eeg xogta app-ku codsado, kadibna ka jooji gelitaanka markaad rabto.'],
+ ar:['المطوّرون','أضف تسجيل الدخول عبر تافورت إلى موقعك','سجّل تطبيق ويب للحصول على معرّف العميل وسرّ العميل. حدّد عنوان إعادة التوجيه وأثبت ملكية النطاق ثم أرسل تطبيقك للمراجعة قبل إتاحته للمستخدمين.','لوحة المطوّرين','اقرأ الدليل','حساب واحد تتحكم به','اختر حسابًا وراجع البيانات التي يطلبها كل تطبيق وألغِ الوصول متى شئت.']
+}
 const id = origin + '/#organization'
 const org = {
   '@type':'Organization','@id':id,name:'Tavort',alternateName:'Tavort Company',
@@ -50,6 +56,10 @@ function metadata(lang,page,title,description) {
     {'@type':({company:'AboutPage',contact:'ContactPage',products:'CollectionPage'})[page] || 'WebPage',
       '@id':canonical+'#page',url:canonical,name:title,description,inLanguage:lang,
       isPartOf:{'@id':origin+'/#website'},about:{'@id':id}},
+    ...(!page||page==='products'||page==='account' ? [
+      {'@type':'WebApplication',name:'Tavort Account',url:origin+'/account/',operatingSystem:'Web',description:devCopy[lang][6],publisher:{'@id':id}},
+      {'@type':'WebAPI','@id':developers+'#api',name:'Continue with Tavort',url:developers,documentation:developers+'docs',description:devCopy[lang][2],provider:{'@id':id}}
+    ]:[]),
     ...(article?[{'@type':'Article',headline:title.split(' | ')[0],description,inLanguage:lang,
       author:{'@id':id},publisher:{'@id':id},mainEntityOfPage:canonical}]:[]),
     ...(!page||page==='products'? products.map((p,i)=>({'@type':'SoftwareApplication',name:p.name,
@@ -95,9 +105,12 @@ function render(lang,page) {
       <button class="toggle" aria-controls="navigation" aria-expanded="false" aria-label="${t.menu}">${icon('menu')}${icon('close')}</button>
     </div>
   </div></header>`
+  const dev=devCopy[lang]
+  const developerLink=`<a href="${url(lang,'products')}#developers">${dev[0]}</a>`
+  const platform=`<section class="wrap tv-platform" id="developers"><div><small>${a.title}</small><h2>${dev[5]}</h2><p>${dev[6]}</p>${textLink(11,a.title)}</div><div><small>${dev[0]}</small><h2>${dev[1]}</h2><p>${dev[2]}</p><div class="actions">${outside(developers,dev[3])}${outside(developers+'docs',dev[4])}</div></div></section>`
   const footer = `<footer><div class="wrap">
     <div class="foot-main">${brand}
-      <div class="links"><strong>${n[1]}</strong>${link(11,a.title)}${products.map(p=>productLink(p)).join('')}</div>
+      <div class="links"><strong>${n[1]}</strong>${link(11,a.title)}${developerLink}${products.map(p=>productLink(p)).join('')}</div>
       <div class="links"><strong>${n[2]}</strong>${link(2,t.about)}${link(6)}${link(3,t.press)}${link(4,n[4])}</div>
       <div class="links"><strong>${t.support}</strong>${link(7)}${products.map(p=>supportLink(p)).join('')}</div>
     </div>
@@ -196,14 +209,14 @@ function render(lang,page) {
         </div>
       </div>
     </section>
-    <section class="wrap showcase" id="products"><div class="row"><h2>${t.our}</h2>${textLink(1,t.all)}</div>${cards}</section>${more}${newsTeaser}`,
-    account:center({a,logo,icon,rows,outside,badge,products}),
+    <section class="wrap showcase" id="products"><div class="row"><h2>${t.our}</h2>${textLink(1,t.all)}</div>${cards}</section>${more}<section class="wrap tv-spot"><div><small>${dev[0]}</small><h2>${dev[1]}</h2></div>${developerLink}</section>${newsTeaser}`,
+    account:center({a,logo,icon,rows,outside,badge,products})+platform,
     products:lead(t.productTitle,t.productIntro,n[1])+`<div class="wrap stack">${products.map((p,i)=>`<section id="${p.name.toLowerCase()}" class="detail">
       <div class="plate c${i}">${art(i)}</div>
       <div><h2>${badge(p)}<bdi>${p.name}</bdi></h2><p>${t.features[i][0]}</p>
       <ul>${t.features[i].slice(1).map(f=>`<li>${icon('check')}${f}</li>`).join('')}</ul>
       <div class="actions">${outside(p.url, t.open+' <bdi>'+p.name+'</bdi>', 'btn')}${outside(p.support,t.support)}
-      </div></div></section>`).join('')}</div>`+helpLink,
+      </div></div></section>`).join('')}</div>`+platform+helpLink,
     company:lead(t.companyTitle,t.companyIntro,n[2])+`<div class="wrap"><div class="landscape"><h2>${t.story}</h2></div>
       <section class="principles"><h2>${t.approach}</h2>${rows(t.principles)}</section><section class="showcase"><h2>${t.our}</h2>${cards}</section></div>`,
     brand:lead(t.brandTitle,t.brandIntro,n[3])+brandKit,
@@ -250,6 +263,13 @@ Sitemap: ${origin}/sitemap.xml
 write('llms.txt',`# Tavort
 
 > ${copy.en.companyIntro} Tavort is the company behind Numelixa and QuickDL.
+
+## Accounts and integration
+
+- [Tavort Account](https://tavort.com/account/) lets users choose an identity and manage connected applications.
+- [Tavort Developers](https://developer.tavort.com/) provides application registration and credentials for server-side integrations.
+- [Continue with Tavort](https://developer.tavort.com/docs) uses OAuth 2.0 authorization codes and PKCE. Third-party applications require domain verification and review.
+- [Somali](https://tavort.com/so/) and [Arabic](https://tavort.com/ar/) company pages.
 
 ## Official pages
 

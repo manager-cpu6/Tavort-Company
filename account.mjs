@@ -6,7 +6,7 @@ export const accountCopy={
   retry:'Sign-in could not be completed. Please try again.',bad:'Account service unavailable. Try again shortly.',loading:'Checking your session…',
   qr:'The QR code contains your ID only. It cannot sign you in.',
   features:[['A personal ID','Your ID stays the same when you edit your display name.'],['You decide','Review active connections and sign out across linked apps.'],['Separate by design','Your balance, messages and media stay in their original apps.']],
-  privacy:'Tavort stores your email, a password hash and profile. You choose which apps receive your name and ID. Numelixa also needs your verified email. Sign-in cookies last up to 90 days. You can disconnect apps, export your data or delete your account.'
+  privacy:'Tavort stores your email, a password hash and profile. You choose which apps receive your name and ID. Numelixa also needs your verified email. Your account does not expire after 90 days. A remembered sign-in renews with activity for up to a year at a time. Other apps may request a new sign-in sooner. You can disconnect apps, export your data or delete your account.'
  },
  so:{
   title:'Akoonka Tavort',nav:'Akoonka',hero:'Hal aqoonsi oo kuu gaar ah',intro:'Dooro magacaaga, wadaag Tavort ID-gaaga oo maamul adeegyada arki kara xogtaada.',
@@ -15,7 +15,7 @@ export const accountCopy={
   retry:'Gelitaanku ma dhammaystirmin. Mar kale isku day.',bad:'Adeegga akoonku hadda ma shaqaynayo. Wax yar kadib isku day.',loading:'Waxaan hubinaynaa gelitaankaaga…',
   qr:'QR-ku wuxuu xambaarsan yahay ID-gaaga oo keliya. Laguma geli karo akoonkaaga.',
   features:[['Aqoonsi joogto ah','ID-gaagu isma beddelo markaad magacaaga beddesho.'],['Adiga ayaa go’aaminaya','Eeg adeegyada ku xiran oo hal mar ka wada bax.'],['Xog kala gaar ah','Lacagta, farriimaha iyo faylashu waxay ku harayaan adeeggoodii.']],
-  privacy:'Tavort waxay kaydisaa emailka, raad xisaabeedka erayga sirta ah iyo xogta akoonka. Adiga ayaa dooranaya cidda heli karta magacaaga iyo ID-gaaga. Numelixa waxay sidoo kale u baahan tahay emailkaaga la xaqiijiyay. Gelitaanku wuxuu socon karaa 90 maalmood. Waad jari kartaa xiriirrada, la soo degi kartaa xogta ama tirtiri kartaa akoonka.'
+  privacy:'Tavort waxay kaydisaa emailka, raad xisaabeedka erayga sirta ah iyo xogta akoonka. Adiga ayaa dooranaya cidda heli karta magacaaga iyo ID-gaaga. Numelixa waxay sidoo kale u baahan tahay emailkaaga la xaqiijiyay. Akoonkaagu ma dhacayo 90 maalmood kaddib. Gelitaanka qalabkan wuu cusboonaadaa markaad isticmaasho, ilaa hal sano markiiba. App-yada kale waxay mar hore kaa codsan karaan inaad dib u gasho. Waad jari kartaa xiriirrada, la soo degi kartaa xogta ama tirtiri kartaa akoonka.'
  },
  ar:{
   title:'حساب تافورت',nav:'الحساب',hero:'معرّف واحد لتطبيقاتك',intro:'اختر اسمك وشارك معرّف تافورت وتحكّم في التطبيقات التي يمكنها الوصول إلى ملفك.',
@@ -24,7 +24,7 @@ export const accountCopy={
   retry:'تعذر إكمال الدخول. حاول مرة أخرى.',bad:'خدمة الحساب غير متاحة حاليًا. حاول لاحقًا.',loading:'جارٍ التحقق من الجلسة…',
   qr:'يحتوي الرمز على معرّفك فقط ولا يمكن استخدامه لتسجيل الدخول.',
   features:[['معرّف ثابت','يظل معرّفك كما هو عند تغيير اسمك.'],['القرار لك','راجع التطبيقات المتصلة وسجّل الخروج منها معًا.'],['بيانات منفصلة','يبقى رصيدك ورسائلك وملفاتك في التطبيق الأصلي.']],
-  privacy:'يخزن تافورت بريدك وبصمة كلمة المرور وملفك الشخصي. تختار التطبيقات التي تشارك معها اسمك ومعرّفك. يحتاج Numelixa أيضًا إلى بريدك المؤكد. تستمر الجلسة حتى 90 يومًا. يمكنك فصل التطبيقات وتصدير بياناتك أو حذف الحساب.'
+  privacy:'يخزن تافورت بريدك وبصمة كلمة المرور وملفك الشخصي. تختار التطبيقات التي تشارك معها اسمك ومعرّفك. يحتاج Numelixa أيضًا إلى بريدك المؤكد. لا تنتهي صلاحية حسابك بعد 90 يومًا. يتجدد تسجيل الدخول مع الاستخدام لمدة تصل إلى سنة في كل مرة. قد تطلب التطبيقات الأخرى تسجيل الدخول قبل ذلك. يمكنك فصل التطبيقات وتصدير بياناتك أو حذف الحساب.'
  }
 }
 
