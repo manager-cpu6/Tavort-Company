@@ -353,6 +353,11 @@ if(center){
    const r=await fetch('/api/store',data?{method:'POST',headers:{'Content-Type':'application/json','X-Tavort':'store'},body:JSON.stringify(data)}:{cache:'no-store'})
    if(!r.ok)throw Error()
    const result=await r.json()
+   const exit=document.getElementById('exit-store')
+   if(exit){
+    exit.hidden=!result.signedIn
+    exit.onclick=async()=>{await fetch('/api/account?logout=1',{method:'POST',headers:{'X-Tavort':'account'}});location.reload()}
+   }
    for(const v of result.apps)draw(v,result.signedIn)
    update()
    if(msg)notice.textContent=msg

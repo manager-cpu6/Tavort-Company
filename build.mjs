@@ -212,7 +212,7 @@ function render(lang,page) {
       </div>
     </section>
     <section class="wrap showcase" id="products"><div class="row"><h2>${t.our}</h2>${textLink(1,t.all)}</div>${cards}<div class="actions">${cta(12,'Tavort Store · Android','btn ink')}</div></section>${more}<section class="wrap tv-spot"><div><small>${dev[0]}</small><h2>${dev[1]}</h2></div>${developerLink}</section>${newsTeaser}`,
-    store:storefront(lang,icon),
+    store:storefront(lang,icon)+`<div class="wrap"><a class="btn ink" href="/publish/">${dev[0]} · Tavort Store ${icon('right')}</a></div>`,
     account:center({a,logo,icon,rows,outside,badge,products})+platform,
     products:lead(t.productTitle,t.productIntro,n[1])+`<div class="wrap stack">${products.map((p,i)=>`<section id="${p.name.toLowerCase()}" class="detail">
       <div class="plate c${i}">${art(i)}</div>
@@ -284,3 +284,5 @@ ${products.map((p,i)=>`- [${p.name}](${p.url}): ${copy.en.summaries[i]}`).join('
 
 Business and press inquiries: ${email}
 `)
+
+await import('./marketplace.mjs')

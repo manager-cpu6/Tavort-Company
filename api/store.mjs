@@ -4,10 +4,11 @@ export default async function store(req,res){
  res.setHeader('Referrer-Policy','strict-origin')
  res.setHeader('X-Robots-Tag','noindex')
  const error=n=>res.status(n).json({error:'unavailable'})
- if(req.headers.host!=='tavort.com')return error(403)
+ const host=req.headers.host
+ if(!['tavort.store','tavort.com'].includes(host))return error(403)
  const write=req.method==='POST'
  if(!write&&req.method!=='GET')return error(405)
- if(write&&(req.headers.origin!=='https://tavort.com'||req.headers['x-tavort']!=='store'||!req.headers['content-type']?.startsWith('application/json')))return error(403)
+ if(write&&(req.headers.origin!=='https://'+host||req.headers['x-tavort']!=='store'||!req.headers['content-type']?.startsWith('application/json')))return error(403)
  const target=new URL(req.url,'https://tavort.com').searchParams.get('download')
  const key=req.cookies?.['__Host-tv-access']
  const valid=typeof key==='string'&&/^[\w-]{43}$/.test(key)
@@ -15,7 +16,7 @@ export default async function store(req,res){
  if(write&&(!valid||!['review','removeReview'].includes(d.op)||!urls.has(d.product)))return error(403)
  const payload=write?{op:d.op,product:d.product,nickname:d.nickname,comment:d.comment,stars:d.stars}:{op:'store'}
  if(Buffer.byteLength(JSON.stringify(payload))>3200)return error(413)
- const send=authenticated=>fetch('https://www.numelixa.com/tavort',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,app:'tavort',key:authenticated?key:undefined}),redirect:'error',signal:AbortSignal.timeout(9000)})
+ const send=authenticated=>fetch('https://www.numelixa.com/tavort',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,app:host==='tavort.store'?'store':'tavort',key:authenticated?key:undefined}),redirect:'error',signal:AbortSignal.timeout(9000)})
  try{
   let r=await send(valid&&!target)
   if(!write&&valid&&r.status===403)r=await send(false)

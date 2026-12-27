@@ -2,16 +2,106 @@
   "buildCommand": "npm test",
   "outputDirectory": "dist",
   "trailingSlash": true,
-  "redirects": [{"source":"/admin/","destination":"https://www.numelixa.com/tavort?admin=1","permanent":false}],
+  "redirects": [
+    {
+      "source": "/admin/",
+      "destination": "https://www.numelixa.com/tavort?admin=1",
+      "permanent": false
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
       "headers": [
-        {"key":"X-Content-Type-Options","value":"nosniff"},
-        {"key":"Referrer-Policy","value":"strict-origin-when-cross-origin"},
-        {"key":"Permissions-Policy","value":"camera=(), microphone=(), geolocation=()"},
-        {"key":"Content-Security-Policy","value":"default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"}
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=()"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'"
+        }
       ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "developer\\.tavort\\.store"
+        }
+      ],
+      "destination": "/publish/index.html"
+    },
+    {
+      "source": "/robots.txt",
+      "has": [
+        {
+          "type": "host",
+          "value": "developer\\.tavort\\.store"
+        }
+      ],
+      "destination": "/publisher-robots.txt"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "tavort\\.store"
+        }
+      ],
+      "destination": "/_market/index.html"
+    },
+    {
+      "source": "/so/",
+      "has": [
+        {
+          "type": "host",
+          "value": "tavort\\.store"
+        }
+      ],
+      "destination": "/_market/so/index.html"
+    },
+    {
+      "source": "/ar/",
+      "has": [
+        {
+          "type": "host",
+          "value": "tavort\\.store"
+        }
+      ],
+      "destination": "/_market/ar/index.html"
+    },
+    {
+      "source": "/sitemap.xml",
+      "has": [
+        {
+          "type": "host",
+          "value": "tavort\\.store"
+        }
+      ],
+      "destination": "/market-map.xml"
+    },
+    {
+      "source": "/robots.txt",
+      "has": [
+        {
+          "type": "host",
+          "value": "tavort\\.store"
+        }
+      ],
+      "destination": "/market-robots.txt"
     }
   ]
 }
