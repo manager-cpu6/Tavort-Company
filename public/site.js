@@ -293,14 +293,14 @@ if(center){
       status.textContent=new URLSearchParams(location.search).has('retry')?center.dataset.retry:''
     }catch{render(null);status.textContent=center.dataset.error}
   }
-  el('signin').onclick=async event=>{
+  el('register').onclick=el('signin').onclick=async event=>{
     const button=event.currentTarget
     button.disabled=true
     status.textContent=''
     try{
-      const {url}=await call('start')
+      const {url}=await call(button.id==='register'?'register':'start')
       const dest=new URL(url)
-      if(dest.origin!=='https://www.numelixa.com'||dest.pathname!=='/tavort')throw Error()
+      if(dest.origin!=='https://www.numelixa.com'||dest.pathname!=='/tavort/identity')throw Error()
       location.assign(dest.href)
     }catch{status.textContent=center.dataset.error}
     finally{button.disabled=false}

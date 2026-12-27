@@ -21,7 +21,7 @@ export const copy = {
     our:'Our products',company:'Tavort Company',learn:'Learn more',
     summaries:['Virtual numbers for SMS verification.','Save videos and photos for offline use.'],
     productTitle:'Two tools for everyday tasks',
-    productIntro:'Sign in to Tavort through Numelixa. Never share passwords or verification codes with support.',
+    productIntro:'Sign in through Tavort Account. Never share passwords or verification codes with support.',
     features:[
       ['Select a service and country, check the price and reserve a virtual number. Read the verification code in your Numelixa account when the message arrives.','Choose a number by country','Track messages and orders'],
       ['Paste a supported link or share it with QuickDL on Android. Choose the media you want to save and follow the download on your device.','Save videos and photo albums','Keep track of past downloads','Only save content you own or have permission to download']
@@ -65,7 +65,7 @@ export const copy = {
     our:'Adeegyadeenna',company:'Shirkadda Tavort',learn:'Faahfaahin',
     summaries:['Lambarro dalwad ah oo farriimaha SMS-ka lagu helo.','Kaydinta muuqaallada iyo sawirrada.'],
     productTitle:'Laba adeeg oo maalinle ah',
-    productIntro:'Akoonka Tavort waxaad uga galaysaa Numelixa. Ha la wadaagin shaqaalaha taageerada erayga sirta ah ama koodhka xaqiijinta.',
+    productIntro:'Gal akoonkaaga Tavort. Ha la wadaagin shaqaalaha taageerada erayga sirta ah ama koodhka xaqiijinta.',
     features:[
       ['Dooro adeegga iyo dalka, hubi qiimaha kadibna dalbo lambar. Marka farriintu timaaddo, koodhka ka akhri akoonkaaga Numelixa.','Lambar ku dooro dalka','La soco farriimaha iyo dalabaadka'],
       ['Geli xiriiriye la taageero ama kula wadaag QuickDL taleefanka Android. Dooro waxa aad rabto inaad kaydsato kadibna la soco soo dejinta.','Soo dejiso muuqaallo iyo sawirro badan','Dib u eeg wixii aad soo dejisay','Soo dejiso oo keliya wax aad leedahay ama laguu oggolaaday']
@@ -108,7 +108,7 @@ export const copy = {
     explore:'اكتشف المنتجات',about:'عن تافورت',all:'جميع المنتجات',
     our:'منتجاتنا',company:'شركة تافورت',learn:'اعرف المزيد',
     summaries:['أرقام افتراضية لتلقّي رسائل التحقق.','احفظ الصور والفيديو لمشاهدتها دون اتصال.'],
-    productTitle:'أداتان لمهامك اليومية',productIntro:'سجّل الدخول إلى تافورت عبر Numelixa. لا تشارك كلمة المرور أو رموز التحقق مع فريق الدعم.',
+    productTitle:'أداتان لمهامك اليومية',productIntro:'سجّل الدخول عبر حساب تافورت. لا تشارك كلمة المرور أو رموز التحقق مع فريق الدعم.',
     features:[
       ['اختر الخدمة والبلد وتحقق من السعر ثم احجز رقمًا افتراضيًا. عند وصول الرسالة، اقرأ رمز التحقق في حسابك على Numelixa.','اختر الرقم حسب البلد','تابع الرسائل والطلبات'],
       ['الصق رابطًا مدعومًا أو شاركه مع QuickDL على أندرويد. اختر ما تريد حفظه وتابع التنزيل على جهازك.','نزّل مقاطع الفيديو وألبومات الصور','راجع سجل التنزيلات','نزّل فقط ما تملكه أو ما لديك إذن بتنزيله']

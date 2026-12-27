@@ -9,7 +9,11 @@ async function invoke(url,method='GET',same=true){
  return r
 }
 assert.equal((await invoke('/api/account?start=1','POST',false)).n,403)
-const url=new URL((await invoke('/api/account?start=1&lang=so','POST')).data.url)
+const first=new URL((await invoke('/api/account?start=1&lang=so','POST')).data.url)
+assert.equal(first.hostname,'www.numelixa.com')
+assert.equal(first.pathname,'/tavort/identity')
+assert.equal(new URL((await invoke('/api/account/?register=1','POST')).data.url).searchParams.get('view'),'register')
+const url=new URL((await invoke('/api/account/?start=1&lang=so','POST')).data.url)
 const state=url.searchParams.get('state')
 const dummy='X'.repeat(43)
 global.fetch=async(url2,opt)=>{

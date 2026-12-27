@@ -90,7 +90,7 @@ test('language links keep the same page and stay on Tavort in every locale', () 
 })
 
 test('pages expose destinations, collect no credentials and only offer brand files',()=>{
-  const allowed=new Set(['https://www.numelixa.com/dashboard','https://quickdl.site/tavort','https://www.numelixa.com/tavort','https://www.numelixa.com/','https://www.numelixa.com/support','https://quickdl.site/','https://quickdl.site/contact'])
+  const allowed=new Set(['https://www.numelixa.com/dashboard','https://quickdl.site/tavort','https://www.numelixa.com/tavort/identity?open=1','https://www.numelixa.com/','https://www.numelixa.com/support','https://quickdl.site/','https://quickdl.site/contact'])
   for(const path of [...paths,'/404.html']){
     const html=read(path.endsWith('/')?path+'index.html':path)
     assert.doesNotMatch(html,/<(?:form|iframe|embed|object|base)\b|http-equiv=["']?refresh|\son\w+=/i)
