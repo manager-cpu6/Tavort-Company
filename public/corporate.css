@@ -186,3 +186,15 @@ body:has(#finder[open]){overflow:hidden}
 #pass-qr{background:white;width:118px;border-radius:12px;margin-top:20px}
 .launch h2{margin-bottom:25px}.launch .support{border:none;padding:24px;border-radius:24px;background:var(--panel)}
 @media(max-width:820px){.identity{grid-template-columns:100%;gap:32px}.launch .support{padding:20px}.id-card{min-height:214px}.id-card .logo{font-size:25px}}
+
+.tv-spot,.tv-platform{display:grid;gap:1.2rem;margin-block:clamp(32px,6vw,94px);scroll-margin-top:100px}
+.tv-spot,.tv-platform>div{padding:clamp(24px,4vw,62px);background:#f2f2fc;border-radius:28px;min-width:0}
+.tv-spot,.tv-platform>div:first-child{background:radial-gradient(ellipse at 100% 130%,#c781d8,transparent 52%),repeating-radial-gradient(ellipse at 90% 120%,transparent 0 37px,#ffffff16 38px 39px),linear-gradient(135deg,#100b3e,#4430c2);color:#fff}
+.tv-platform h2,.tv-spot h2{font-size:clamp(27px,3vw,46px);margin:14px 0 20px;line-height:1.12;letter-spacing:-.035em}
+.tv-platform p{line-height:1.55;margin:0 0 26px;max-width:48ch}
+.tv-spot small,.tv-platform small{font-weight:650;font-size:14px}
+.tv-spot>a{display:inline-flex;border-radius:50px;background:white;color:#191534;padding:15px 24px;font-weight:650;width:fit-content;align-self:center}
+.tv-platform>div:first-child a{color:white}
+.tv-platform .actions{flex-wrap:wrap;gap:22px}
+[dir=rtl] :is(.tv-platform,.tv-spot) h2{letter-spacing:normal;line-height:1.35}
+@media(min-width:840px){.tv-platform{grid-template-columns:4fr 6fr}.tv-spot{grid-template-columns:1fr auto}}
