@@ -12,6 +12,7 @@ const url = (lang, page) => '/' + [lang === 'en' ? '' : lang, page].filter(Boole
 const write = (file, value) => writeFileSync('dist/' + file, value)
 rmSync('dist',{recursive:true,force:true})
 cpSync('public','dist',{recursive:true})
+write('site.js',readFileSync('public/site.js','utf8')+'\n'+readFileSync('store-ui.js','utf8'))
 const symbols = {
   descend:'M12 3v18m-7-7 7 7 7-7',
   pause:'M9 6v12M15 6v12',

@@ -2,8 +2,8 @@ import handler from './api/account.mjs'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 const cookies={}
-async function invoke(url,method='GET',same=true){
- const headers={host:'tavort.com',origin:same?'https://tavort.com':'https://other.example','x-tavort':'account'}
+async function invoke(url,method='GET',same=true,host='tavort.com'){
+ const headers={host,origin:same?'https://'+host:'https://other.example','x-tavort':'account'}
  const r={status(n){this.n=n;return this},setHeader(k,v){if(k==='Set-Cookie')for(let line of [v].flat()){const [key,value]=line.split(';')[0].split('=');cookies[key]=value;assert.match(line,/HttpOnly; Secure; SameSite=Lax/)}else this[k]=v},end(){},json(obj){this.data=obj}}
  await handler({url,headers,cookies,method},r)
  return r
@@ -32,3 +32,17 @@ assert.equal(data.profile.qr.length,25)
 await invoke('/api/account?logout','POST')
 assert.equal((await invoke('/api/account')).data.profile,null)
 console.log('Tavort callback, CSRF, cookie scope, QR, no token exposure and logout passed')
+for(const [host,app,path] of [['tavort.store','store','/so/'],['developer.tavort.store','publisher','/']]){
+ const flow=(url,method='GET',same=true)=>invoke(url,method,same,host)
+ assert.equal((await flow('/api/account?start=1','POST',false)).n,403)
+ const dest=new URL((await flow('/api/account?start=1&lang=so','POST')).data.url)
+ assert.equal(dest.searchParams.get('app'),app)
+ global.fetch=async(u,opt)=>{
+  const d=JSON.parse(opt.body)
+  assert.equal(d.app,app)
+  assert.equal(createHash('sha256').update(d.verifier).digest('base64url'),dest.searchParams.get('challenge'))
+  return Response.json({key:dummy})
+ }
+ assert.equal((await flow(callback+dest.searchParams.get('state'))).Location,path)
+ assert.match((await flow(callback+dest.searchParams.get('state'))).Location,/retry/)
+}

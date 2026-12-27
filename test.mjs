@@ -123,3 +123,15 @@ test('Developer directory, machine-readable integration details and branded mail
   assert.match(read('/llms.txt'),/Continue with Tavort/)
   assert.ok(read('/assets/tavort-identity-v2.jpg').length>5000)
 })
+test('standalone store has localized app data, publisher portal and correct download targets',()=>{
+ for(const path of ['','so/','ar/']){
+  const page=read('/_market/'+path+'index.html')
+  const schema=JSON.parse(page.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1])
+  assert.equal(schema.url,'https://tavort.store/'+path)
+  assert.equal(schema.inLanguage,path.slice(0,2)||'en')
+  assert.deepEqual(schema.mainEntity.map(a=>a.downloadUrl),['numelixa','dl-tavort'].map(a=>'https://tavort.store/api/store?download='+a))
+  assert.equal((page.match(/hreflang=/g)||[]).length,4)
+  if(process.env.TAVORT_STORE_ENABLED==='1')assert.ok(page.includes('href="https://developer.tavort.store/"'))
+ }
+ assert.ok(read('/publish/index.html').includes('id="workspace"'))
+})

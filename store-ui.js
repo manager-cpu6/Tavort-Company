@@ -75,15 +75,15 @@
   }
   if(v.mine){
    box.append(node('strong',l[11]+' · '+l[{pending:17,published:18,hidden:19}[v.mine.status]]))
-   const del=node('button',l[14],'remove-review')
-   del.onclick=()=>{if(confirm(l[14]+'?'))post({op:'removeReview',product:v.app},l[35])}
+   const del=node('button',l[15],'remove-review')
+   del.onclick=()=>{if(confirm(l[15]+'?'))post({op:'removeReview',product:v.app},l[35])}
    box.append(del)
   }
   if(!v.commentsOpen){box.append(node('p',l[22]));return}
   let value=v.mine?.stars||0
-  const stars=node('div','','star-picker'),nick=node('textarea',''),comment=node('textarea',''),send=node('button',l[13]),feedback=node('small','')
+  const stars=node('div','','star-picker'),nick=node('textarea',''),comment=node('textarea',''),send=node('button',l[14]),feedback=node('small','')
   nick.maxLength=36;nick.rows=1;nick.value=v.mine?.name||'';nick.placeholder=l[12];nick.setAttribute('aria-label',l[12])
-  comment.maxLength=500;comment.rows=3;comment.placeholder=l[11];comment.setAttribute('aria-label',l[11]);comment.value=v.mine?.text||''
+  comment.maxLength=500;comment.rows=3;comment.placeholder=l[13];comment.setAttribute('aria-label',l[13]);comment.value=v.mine?.text||''
   feedback.setAttribute('role','status')
   const color=()=>Array.from(stars.children).forEach((b,i)=>{b.textContent=i<value?'★':'☆';b.setAttribute('aria-pressed',String(i+1===value))})
   for(let i=1;i<=5;i++){
