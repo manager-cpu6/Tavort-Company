@@ -32,7 +32,7 @@ assert.equal(data.profile.qr.length,25)
 await invoke('/api/account?logout','POST')
 assert.equal((await invoke('/api/account')).data.profile,null)
 console.log('Tavort callback, CSRF, cookie scope, QR, no token exposure and logout passed')
-for(const [host,app,path] of [['tavort.store','store','/so/'],['developer.tavort.store','publisher','/']]){
+for(const [host,app,path] of [['tavort.store','store','/'],['developer.tavort.store','publisher','/']]){
  const flow=(url,method='GET',same=true)=>invoke(url,method,same,host)
  assert.equal((await flow('/api/account?start=1','POST',false)).n,403)
  const dest=new URL((await flow('/api/account?start=1&lang=so','POST')).data.url)
@@ -52,5 +52,5 @@ for(const [mode,view] of [['google','googleStart'],['email','login'],['register'
  assert.equal(dest.searchParams.get('view'),view)
  assert.equal(dest.searchParams.get('app'),'store')
  global.fetch=async()=>Response.json({key:dummy})
- assert.equal((await flow(callback+dest.searchParams.get('state'))).Location,'/so/apps/numelixa/')
+ assert.equal((await flow(callback+dest.searchParams.get('state'))).Location,'/apps/numelixa/')
 }

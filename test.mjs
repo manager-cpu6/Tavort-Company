@@ -124,32 +124,26 @@ test('Developer directory, machine-readable integration details and branded mail
   assert.match(read('/llms.txt'),/Continue with Tavort/)
   assert.ok(read('/assets/tavort-identity-v2.jpg').length>5000)
 })
-test('standalone store has localized app data, publisher portal and correct download targets',()=>{
- for(const path of ['','so/','ar/']){
-  const page=read('/_market/'+path+'index.html')
-  const schema=JSON.parse(page.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1])
-  assert.equal(schema.url,'https://tavort.store/'+path)
-  assert.equal(schema.inLanguage,path.slice(0,2)||'en')
-  assert.deepEqual(schema.mainEntity.map(a=>a.downloadUrl),['numelixa','dl-tavort'].map(a=>'https://tavort.store/api/store?download='+a))
-  assert.equal((page.match(/hreflang=/g)||[]).length,4)
-  if(process.env.TAVORT_STORE_ENABLED==='1')assert.ok(page.includes('href="https://developer.tavort.store/"'))
+test('English discover page separates the community from the official catalog',()=>{
+ const home=read('/_market/index.html')
+ assert.match(home,/Discover Android apps/)
+ assert.doesNotMatch(home,/hreflang=|Soomaali|العربية|numelixa|dl-tavort/i)
+ assert.ok(home.includes('href="/apps/"'))
+ assert.match(read('/publish/index.html'),/upload.js/)
+ assert.ok(!existsSync('dist/_market/so/index.html'))
+ assert.doesNotMatch(read('/market-map.xml'),/\/(so|ar)\//)
+ for(const path of ['publisher/tavort','apps/numelixa','apps/dl-tavort','app','publisher','apps']){
+  const page=read('/'+path+'/index.html')
+  assert.match(page,/lang="en"/)
+  assert.doesNotMatch(page,/hreflang=|>Tavort\.com<|href="https:\/\/tavort\.com\/company\//i)
+  for(const action of ['start','google','email','register'])assert.ok(page.includes('data-login="'+action+'"'))
  }
- assert.ok(read('/publish/index.html').includes('id="workspace"'))
-})
-test('store keeps publisher, details and locale links inside the catalog',()=>{
- for(const prefix of ['','so/','ar/']){
-  const pub='/'+prefix+'publisher/tavort/'
-  for(const path of ['/_market/'+prefix,pub,'/'+prefix+'apps/numelixa/','/'+prefix+'apps/dl-tavort/']){
-   const page=read(path+'index.html')
-   assert.ok(page.includes('href="'+pub+'" class="maker"'))
-   assert.doesNotMatch(page,/>Tavort\.com<|href="https:\/\/tavort\.com\/company\//i)
-   assert.ok(page.includes('data-login="google"')&&page.includes('data-login="email"'))
-   assert.ok(page.includes('data-login="start"')&&page.includes('data-login="register"'))
-  }
-  const about=read(pub+'index.html')
-  assert.match(about,/tavort-white\.svg/)
-  for(const key of ['numelixa','dl-tavort'])assert.ok(about.includes('href="/'+prefix+'apps/'+key+'/"'))
+ const about=read('/publisher/tavort/index.html')
+ assert.match(about,/tavort-white\.svg/)
+ for(const key of ['numelixa','dl-tavort']){
+  assert.ok(about.includes('href="/apps/'+key+'/"'))
+  const app=read('/apps/'+key+'/index.html')
+  assert.ok(app.includes('href="/publisher/tavort/" class="maker"'))
+  assert.ok(app.includes('https://tavort.store/api/store?download='+key))
  }
- assert.ok(existsSync('dist/assets/google-signin.svg'))
- assert.ok(existsSync('dist/storefront.css'))
 })

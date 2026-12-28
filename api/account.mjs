@@ -34,7 +34,7 @@ export default async function handler(req,res){
   const state=random(),verifier=random(),challenge=createHash('sha256').update(verifier).digest('base64url')
   const lang=['ar','so'].includes(params.get('lang'))?params.get('lang'):'en'
   const page=params.get('page')||''
-  const dest=['publisher/tavort','apps/numelixa','apps/dl-tavort'].includes(page)?page:''
+  const dest=/^(app|publisher)\/[\w-]{43}$/.test(page)||['publisher/tavort','apps/numelixa','apps/dl-tavort'].includes(page)?page:''
   res.setHeader('Set-Cookie',cookie(flow,[state,verifier,lang,['store','publish'].includes(params.get('return'))?params.get('return'):'account',dest].join('.'),600))
   return reply(200,{url:issuer+'/identity?open=1&'+new URLSearchParams({app,state,challenge,...(params.has('register')?{view:'register'}:params.has('google')?{view:'googleStart'}:params.has('email')?{view:'login'}:{})})})
  }
@@ -42,7 +42,7 @@ export default async function handler(req,res){
  if(params.has('code')){
   const [state,verifier,lang,next,dest]=(req.cookies?.[flow]||'').split('.')
   const prefix=['ar','so'].includes(lang)?'/'+lang:''
-  const path=app==='publisher'?'/':app==='store'?prefix+'/'+(['publisher/tavort','apps/numelixa','apps/dl-tavort'].includes(dest)?dest+'/':''):next==='publish'?'/publish/':prefix+(next==='store'?'/store/':'/account/')
+  const path=app==='publisher'?'/':app==='store'?/^(app|publisher)\/[\w-]{43}$/.test(dest)?'/'+dest.replace('/','/?id='):'/'+(['publisher/tavort','apps/numelixa','apps/dl-tavort'].includes(dest)?dest+'/':''):next==='publish'?'/publish/':prefix+(next==='store'?'/store/':'/account/')
   const code=params.get('code')
   if(!valid(state)||state!==params.get('state')||!valid(verifier)||!valid(code))return redirect(path+'?retry=1')
   res.setHeader('Set-Cookie',cookie(flow,'',0))

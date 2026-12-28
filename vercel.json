@@ -1,5 +1,5 @@
 {
-  "buildCommand": "npm test && node routes.mjs",
+  "buildCommand": "npm test && node routes.mjs && node bundle.mjs",
   "outputDirectory": "dist",
   "trailingSlash": true,
   "redirects": [
@@ -27,7 +27,7 @@
           "value": "tavort.com"
         }
       ],
-      "destination": "https://tavort.store/so/",
+      "destination": "https://tavort.store/",
       "permanent": false
     },
     {
@@ -38,7 +38,150 @@
           "value": "tavort.com"
         }
       ],
-      "destination": "https://tavort.store/ar/",
+      "destination": "https://tavort.store/",
+      "permanent": false
+    },
+    {
+      "source": "/so/",
+      "has": [
+        {
+          "type": "host",
+          "value": "tavort.store"
+        }
+      ],
+      "destination": "https://tavort.store/",
+      "permanent": false
+    },
+    {
+      "source": "/so/apps/",
+      "has": [
+        {
+          "type": "host",
+          "value": "tavort.store"
+        }
+      ],
+      "destination": "https://tavort.store/apps/",
+      "permanent": false
+    },
+    {
+      "source": "/so/apps/dl-tavort/",
+      "has": [
+        {
+          "type": "host",
+          "value": "tavort.store"
+        }
+      ],
+      "destination": "https://tavort.store/apps/dl-tavort/",
+      "permanent": false
+    },
+    {
+      "source": "/so/apps/numelixa/",
+      "has": [
+        {
+          "type": "host",
+          "value": "tavort.store"
+        }
+      ],
+      "destination": "https://tavort.store/apps/numelixa/",
+      "permanent": false
+    },
+    {
+      "source": "/so/publisher/tavort/",
+      "has": [
+        {
+          "type": "host",
+          "value": "tavort.store"
+        }
+      ],
+      "destination": "https://tavort.store/publisher/tavort/",
+      "permanent": false
+    },
+    {
+      "source": "/so/store/",
+      "has": [
+        {
+          "type": "host",
+          "value": "tavort.store"
+        }
+      ],
+      "destination": "https://tavort.store/",
+      "permanent": false
+    },
+    {
+      "source": "/ar/",
+      "has": [
+        {
+          "type": "host",
+          "value": "tavort.store"
+        }
+      ],
+      "destination": "https://tavort.store/",
+      "permanent": false
+    },
+    {
+      "source": "/ar/apps/",
+      "has": [
+        {
+          "type": "host",
+          "value": "tavort.store"
+        }
+      ],
+      "destination": "https://tavort.store/apps/",
+      "permanent": false
+    },
+    {
+      "source": "/ar/apps/dl-tavort/",
+      "has": [
+        {
+          "type": "host",
+          "value": "tavort.store"
+        }
+      ],
+      "destination": "https://tavort.store/apps/dl-tavort/",
+      "permanent": false
+    },
+    {
+      "source": "/ar/apps/numelixa/",
+      "has": [
+        {
+          "type": "host",
+          "value": "tavort.store"
+        }
+      ],
+      "destination": "https://tavort.store/apps/numelixa/",
+      "permanent": false
+    },
+    {
+      "source": "/ar/publisher/tavort/",
+      "has": [
+        {
+          "type": "host",
+          "value": "tavort.store"
+        }
+      ],
+      "destination": "https://tavort.store/publisher/tavort/",
+      "permanent": false
+    },
+    {
+      "source": "/ar/store/",
+      "has": [
+        {
+          "type": "host",
+          "value": "tavort.store"
+        }
+      ],
+      "destination": "https://tavort.store/",
+      "permanent": false
+    },
+    {
+      "source": "/store/",
+      "has": [
+        {
+          "type": "host",
+          "value": "tavort.store"
+        }
+      ],
+      "destination": "https://tavort.store/",
       "permanent": false
     }
   ],
@@ -60,7 +203,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'"
+          "value": "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'; img-src 'self' data:; connect-src 'self' https://blob.vercel-storage.com https://*.blob.vercel-storage.com"
         }
       ]
     }
@@ -95,26 +238,6 @@
         }
       ],
       "destination": "/_market/index.html"
-    },
-    {
-      "source": "/so/",
-      "has": [
-        {
-          "type": "host",
-          "value": "tavort.store"
-        }
-      ],
-      "destination": "/_market/so/index.html"
-    },
-    {
-      "source": "/ar/",
-      "has": [
-        {
-          "type": "host",
-          "value": "tavort.store"
-        }
-      ],
-      "destination": "/_market/ar/index.html"
     },
     {
       "source": "/sitemap.xml",

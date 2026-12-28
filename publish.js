@@ -18,7 +18,7 @@ function showSignup(){
 }
 function editor(record,project){
  const f=node('form')
- f.append(node('h2',project?'Propose an Android app':'Apply for a developer account'))
+ f.append(node('h2',project?'Submit an Android app':'Apply for a developer account'))
  const input=(caption,name,placeholder,type,required,max)=>{
   const label=node('label',caption)
   const field=node(type==='textarea'?'textarea':'input')
@@ -30,47 +30,101 @@ function editor(record,project){
   label.append(field);f.append(label)
  }
  input(project?'App name':'Publisher name','name',project?'Android app name':'Your studio or public name','text',true,60)
- if(project)input('Android package ID','packageName','com.example.app','text',true,140)
+ if(project){
+  input('Android package ID','packageName','com.example.app','text',true,140)
+  input('Version','release','1.0.0','text',true,36)
+  const label=node('label','Category'),select=node('select')
+  select.name='category'
+  for(const name of ['Games','Tools','Productivity','Education','Social','Photography','Music','Lifestyle','Business','Finance','Communication','Media','Travel','Health','Other'])select.add(new Option(name,name,false,name===(record?.category||'Tools')))
+  label.append(select);f.append(label)
+ }
  else input('Publisher website · optional','website','https://example.com','url',false,200)
- input(project?'What does your app do?':'Tell us what you plan to build','description','15–450 characters','textarea',true,450)
+ input(project?'What does your app do?':'Public developer bio','description','15–450 characters','textarea',true,450)
+ let apk,icon
+ if(project){
+  function picker(label,accept,required){
+   const l=node('label',label),field=node('input')
+   field.type='file';field.accept=accept;field.required=required;l.append(field);f.append(l);return field
+  }
+  icon=picker('Square icon · optional, up to 2 MB','image/png,image/jpeg,image/webp',false)
+  apk=picker('Signed APK · up to 64 MiB','.apk',true)
+  f.append(node('p','Use the package ID from your Android manifest. You can have up to three releases in review. Approved files and listing details will be public.'))
+ }
  const consent=node('input');consent.type='checkbox';consent.required=true
- const agree=node('label',' I am authorized to represent this publisher and submit this information for review.','agree')
+ const agree=node('label',' I own or have permission to publish this content and agree to its public distribution after review.','agree')
  agree.prepend(consent)
- const submit=node('button',project?'Submit proposal':'Send application','act')
- f.append(agree,submit)
+ const submit=node('button',project?'Upload for review':'Register as developer','act')
+ const status=node('p'),progress=node('progress')
+ progress.max=100;progress.hidden=true;status.setAttribute('role','status')
+ f.append(agree,submit,progress,status)
+ let previous
  f.onsubmit=async event=>{
-  event.preventDefault();submit.disabled=true
-  await load({...Object.fromEntries(new FormData(f)),op:project?'submitListing':'applyPublisher',consent:consent.checked})
-  submit.disabled=false
+  event.preventDefault();submit.disabled=true;message.textContent=''
+  const data={...Object.fromEntries(new FormData(f)),op:project?'submitListing':'applyPublisher',consent:consent.checked}
+  const file=apk?.files[0],art=icon?.files[0]
+  for(const field of f.elements)field.disabled=true
+  try{
+   if(project){
+    if(!/\.apk$/i.test(file.name)||file.size<128||file.size>67108864)throw Error('Choose an APK up to 64 MiB.')
+    if(!/^[-.a-zA-Z0-9_+ ]+$/.test(data.release))throw Error('Check the version format.')
+    if(art){
+     if(art.size>2000000||!['image/png','image/jpeg','image/webp'].includes(art.type))throw Error('Choose a PNG, JPEG or WebP icon under 2 MB.')
+     const image=await createImageBitmap(art)
+     if(image.width!==image.height){image.close();throw Error('Use a square app icon.')}
+     const canvas=document.createElement('canvas')
+     for(const size of [112,80,60]){
+      canvas.width=canvas.height=size;canvas.getContext('2d').drawImage(image,0,0,size,size)
+      data.logo=canvas.toDataURL('image/png');if(data.logo.length<=22000)break
+     }
+     image.close()
+    }
+    if(previous?.file!==file||previous.until<Date.now()){
+     status.textContent='Preparing private upload…'
+     const {upload}=await request({op:'startApk',size:file.size})
+     progress.hidden=false;progress.value=0
+     status.textContent='Uploading APK…'
+     await window.uploadApk(upload.path,file,upload.clientToken,({percentage})=>{progress.value=percentage;status.textContent='Uploading APK · '+Math.round(percentage)+'%'})
+     previous={file,id:upload.id,until:Date.now()+12*60000}
+    }
+    data.uploadId=previous.id;progress.hidden=true
+    status.textContent='Checking the Android package…'
+   }
+   await load(data)
+  }catch(e){status.textContent=e.message.startsWith('Choose ')||e.message.startsWith('Use ')||e.message.startsWith('Check ')?e.message:'Upload unavailable. Check your connection and upload limits, then try again.'}
+  finally{progress.hidden=true;for(const field of f.elements)field.disabled=false}
  }
  return f
+}
+async function request(data){
+ const r=await fetch('/api/publisher',data?{method:'POST',headers:{'Content-Type':'application/json','X-Tavort':'publisher'},body:JSON.stringify(data)}:{cache:'no-store'})
+ if(!r.ok)throw Error(String(r.status))
+ return r.json()
 }
 async function load(data){
  message.textContent=''
  try{
-  const r=await fetch('/api/publisher',data?{method:'POST',headers:{'Content-Type':'application/json','X-Tavort':'publisher'},body:JSON.stringify(data)}:{cache:'no-store'})
-  if(r.status===401){showSignup();return}
-  if(!r.ok)throw Error()
-  const {display,account:profile,entries}=await r.json()
+  const {display,account:profile,entries,open}=await request(data)
   container.replaceChildren(node('span','Tavort ID · '+display,'tag'))
   if(profile){
    container.append(node('h2',profile.name),node('strong',profile.status,'state'))
    if(profile.note)container.append(node('p',profile.note))
-   if(profile.status==='Pending')container.append(node('p','Application received. Return here to check the decision.'))
-   if(profile.status==='Approved'){
-    container.append(node('h3','Your proposals'))
+   if(profile.status==='Pending')container.append(node('p','Profile under review. You can already submit a release.'))
+   if(['Pending','Approved'].includes(profile.status)){
+    container.append(node('h3','Your releases'))
     for(const e of entries){
      const item=node('section','','item')
-     item.append(node('strong',e.name+' · '+e.status),node('p',e.packageName))
+     item.append(node('strong',e.name+' · '+e.status),node('p',e.packageName+(e.release?' · v'+e.release:'')))
      if(e.note)item.append(node('p',e.note))
-     if(e.status==='Declined')item.append(button('Revise',()=>container.querySelector('form')?.replaceWith(editor(e,true))))
+     if(open!==false&&e.status==='Declined')item.append(button('Revise',()=>container.querySelector('form')?.replaceWith(editor(e,true))))
      container.append(item)
     }
-    container.append(editor(null,true))
+    if(open!==false&&entries.filter(e=>e.status==="Pending"&&e.release).length<3)container.append(editor(null,true))
    }
   }
-  if(!profile||profile.status==='Declined')container.append(editor(profile,false))
+  if(open===false)container.append(node('p','New submissions are temporarily paused.'))
+  else if(!profile||profile.status==='Declined')container.append(editor(profile,false))
   container.append(button('Sign out',()=>account('logout')))
- }catch{message.textContent=data?'Could not save. Check your details and submission status, then try again.':'Could not load your application.';if(!data)container.replaceChildren(button('Try again',()=>load()))}
+  if(data)container.scrollIntoView({block:'start'})
+ }catch(e){if(e.message==='401'){showSignup();return}message.textContent=data?'Could not submit. Check your details. For an APK, check that the package ID matches the file and is not already submitted.':'Could not load your application.';if(!data)container.replaceChildren(button('Try again',()=>load()))}
 }
 load()
