@@ -1,7 +1,7 @@
 const container=document.getElementById('workspace')
 const message=document.getElementById('message')
 const node=(type,text='',cls='')=>{const el=document.createElement(type);el.textContent=text;el.className=cls;return el}
-const button=(title,fn)=>{const b=node('button',title,'act');b.type='button';b.onclick=fn;return b}
+const button=(title,fn)=>{const b=node('button',title,'act');b.type='button';b.onclick=fn;if(title.startsWith('Continue with ')){const img=node('img');img.src=title.endsWith('Google')?'/assets/google-signin.svg':'/assets/tavort.svg';img.alt='';img.width=21;b.prepend(img);b.classList.add('provider')}return b}
 async function account(action){
  message.textContent=''
  try{
@@ -14,7 +14,7 @@ async function account(action){
  }catch{message.textContent='Sign-in is unavailable right now. Try again.'}
 }
 function showSignup(){
- container.replaceChildren(node('span','01   /   Account','tag'),node('h2','Start with your Tavort ID'),node('p','Sign in to apply for a developer account. You can return here to check your application and read the review team’s response.'),button('Continue with Tavort →',()=>account('start')),button('Create a Tavort account',()=>account('register')))
+ container.replaceChildren(node('span','01   /   Account','tag'),node('h2','Start with your Tavort ID'),node('p','Sign in to apply for a developer account. You can return here to check your application and read the review team’s response.'),button('Continue with Google',()=>account('google')),button('Continue with Tavort',()=>account('start')),button('Sign in with email',()=>account('email')),button('Create a Tavort account',()=>account('register')))
 }
 function editor(record,project){
  const f=node('form')

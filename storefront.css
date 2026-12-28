@@ -1,0 +1,90 @@
+@font-face{font-family:DM;src:url(/assets/dm-400.woff);font-display:swap}
+@font-face{font-family:DM;src:url(/assets/dm-700.woff);font-weight:700;font-display:swap}
+*{box-sizing:border-box}
+:root{--ink:#18172d;--muted:#606177;--accent:#5135d7;--line:#e8e8f1;--tint:#f4f3fc}
+[hidden]{display:none!important}
+body.shop-shell{margin:0;background:#fff;color:var(--ink);font:16px/1.45 DM,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit;max-width:100%;min-width:0}
+a,button,summary,select{cursor:pointer;touch-action:manipulation}
+button,select{border:none;background:none;font-weight:700;padding:0}
+a{color:inherit;text-decoration:none}
+h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.17;letter-spacing:-.04em}
+[dir=rtl] :is(h1,h2,h3){letter-spacing:0}
+img,svg{display:block}button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible,select:focus-visible{outline:3px solid #9281ef;outline-offset:3px}
+.wrap{width:min(100% - 40px,1000px);margin-inline:auto}
+.shop-nav.wrap{min-height:70px;padding-block:14px;border-color:var(--line);gap:12px}
+.shop-nav.wrap>a{letter-spacing:-1px;font-size:22px;gap:5px}
+.shop-nav.wrap svg{width:30px;height:30px;margin-right:3px}
+.shop-nav.wrap>div a{font-size:14px}
+.locale.wrap{font-size:13px;gap:16px;color:var(--muted);margin:12px auto 18px}
+.locale a[aria-current]{color:var(--accent);text-underline-offset:6px;text-decoration:underline 2px}
+.locale button,.review-box>button,.filters-shop button,#shop-empty button,#retry-shop{padding:9px 17px;border-radius:30px;background:var(--tint);color:var(--accent);font-size:14px}
+.locale #enter-store,.review-box>button:not(.remove-review){background:var(--accent);color:white}
+.ic{height:21px;width:21px;stroke:currentColor;fill:none;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.search{display:flex;align-items:center;gap:10px;background:#f3f4fa;color:#646784;border-radius:30px;padding:0 20px;height:50px}
+.search input{border:0;background:none;flex:1;outline:none;height:100%;color:var(--ink)}
+.search:focus-within{outline:2px solid #8677ec}
+.spot,.publisher-cover{display:flex;align-items:center;gap:15px;isolation:isolate;overflow:hidden;border-radius:22px;position:relative;margin-block:18px;padding:clamp(22px,4vw,40px);background:radial-gradient(ellipse at 92% 118%,#ffa1c4,transparent 38%),repeating-radial-gradient(ellipse at 87% 85%,transparent 0 20px,#ffffff29 21px 21.7px,transparent 22px 25px),linear-gradient(110deg,#100935,#5033dd 68%,#8260f1);color:white}
+.spot{justify-content:space-between}
+.spot small,.publisher-cover small{font-size:12px;letter-spacing:.06em;color:#e4dcff;font-weight:700}
+.spot h1,.publisher-cover h1{font-size:clamp(26px,4vw,42px);margin:6px 0 12px;line-height:1.05}
+.spot b,.publisher-cover b{font-size:14px}
+.artwork{width:32%;max-width:250px;flex:none;position:relative;aspect-ratio:2.15;direction:ltr}
+.artwork img{background:white;position:absolute;width:53%;border-radius:25%;box-shadow:1px 9px 19px #16054154;transform:rotate(-15deg);left:0;top:-15%;transition:transform .3s}
+.artwork img+img{left:auto;right:0;top:2%;transform:rotate(12deg)}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.spot:hover .artwork img{transform:translateY(-5px) rotate(-6deg)}.spot:hover .artwork img+img{transform:rotate(17deg)}.art:hover img{transform:scale(1.06)}.identity a:hover{text-decoration:underline}}
+.story,.install-info p,.appinfo p,dialog p{color:var(--muted);line-height:1.6;margin-block:16px;max-width:72ch}
+.crumb,.story a{color:var(--accent);font-size:14px;font-weight:700}
+.filters-shop>div,.order,.sleeve,.reviews summary,.facts,.distribution>div{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.filters-shop>div{margin:20px 0}
+.filters-shop button{color:#52516b}
+.filters-shop button[aria-pressed=true]{color:white;background:#201b3b}
+.order,.reviews summary,.facts{justify-content:space-between}
+.order{margin:24px 0 6px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.order h2,.appinfo h2{font-size:21px}
+.order select{font-size:14px;color:var(--accent);max-width:46%}
+.shelves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:40px;align-items:start}
+.detail .shelves{grid-template-columns:1fr}
+.catalog article{padding:18px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere;min-width:0}
+.sleeve{flex-wrap:nowrap;gap:14px}
+.art img{width:64px;height:64px;border-radius:23%;box-shadow:0 2px 11px #0c186014,0 0 0 1px #2124450a;transition:transform .25s}
+.identity{flex:1;min-width:0}
+.identity h3{font-size:19px}
+[dir=rtl] .identity :is(h1,h3){text-align:right}
+.maker{color:var(--accent);font-size:14px;font-weight:700;display:inline-block;padding-block:2px}
+.mini,.avg,.editor{color:var(--muted);font-size:13px}
+.feature{font-weight:700;color:#5532be;margin-inline-start:8px}
+.install,.act.provider,dialog [data-login]{display:flex;align-items:center;justify-content:center;gap:7px;border-radius:28px;padding:10px 17px;font-size:14px;font-weight:700}
+.install{background:#eeebff;color:#492bc6;min-width:85px;flex:none}
+.install .ic{width:16px;height:16px;stroke-width:2.2}
+.install:hover,.detail .install{background:var(--accent);color:#fff}
+.detail .sleeve{margin-block:8px 22px;flex-wrap:wrap}
+.detail .art img{width:80px;height:80px}
+.detail h1{font-size:30px}
+.facts{background:var(--tint);border-radius:18px;justify-content:space-around;padding:16px;margin-bottom:26px;font-size:14px}
+.reviews summary{font-weight:700;color:var(--accent);font-size:13px;padding-top:12px;list-style:none}
+.reviews summary::-webkit-details-marker{display:none}
+.reviews summary i{font-style:normal;font-size:17px}
+.reviews[open] summary{margin-bottom:12px}
+.distribution>div{font-size:13px}
+progress{flex:1;accent-color:var(--accent)}
+.review-box,.comments>div{background:#f8f8fc;padding:16px;border-radius:16px;margin-top:12px}
+.review-box:empty{display:none}
+.review-box p{margin:0 0 10px}
+.comments small,.review-box small{display:block;margin-block:8px;color:#666680}
+.comments p{white-space:pre-wrap}
+.review-box textarea{display:block;resize:vertical;width:100%;border:1px solid #dedcea;background:white;border-radius:12px;padding:12px;margin-top:10px}
+.star-picker button{font-size:30px;color:var(--accent);min-width:36px}
+#notice:not(:empty),#shop-empty{padding:18px 0}
+.install-info{margin-top:26px;color:var(--muted);font-size:14px}
+.install-info summary{font-weight:700}
+dialog{width:min(92vw,400px);border:none;padding:32px;border-radius:26px;color:var(--ink);box-shadow:0 25px 90px #0e0e3040}
+dialog::backdrop{background:#17153478;backdrop-filter:blur(4px)}
+dialog .close{position:absolute;inset-inline-end:12px;top:10px;width:36px;height:36px;font-size:23px}
+dialog h2{padding-inline-end:16px;font-size:22px}
+dialog [data-login],.pub-card .act.provider{border:1px solid #cecde1;color:var(--ink);width:100%;background:white;min-height:48px;margin:10px 0;font-size:15px}
+dialog [data-login=register]{border:none;color:var(--accent)}
+dialog [role=alert]{color:#9b184e}
+@media(max-width:800px){.shelves{grid-template-columns:minmax(0,1fr)}.detail .install{width:100%}.foot{margin-top:32px}}
+@media(max-width:520px){.wrap{width:calc(100% - 32px)}.shop-nav.wrap>a{font-size:19px;gap:4px}.shop-nav.wrap>div a{font-size:12px}.shop-nav.wrap svg{width:25px;height:25px}.shop-nav.wrap{min-height:56px;gap:6px}.locale.wrap{gap:12px;margin-block:10px 14px}.locale button{padding:8px 14px}.spot,.publisher-cover{padding:19px}.artwork{width:33%}.spot h1{font-size:25px}.spot b{font-size:13px}.sleeve{gap:12px}.art img{width:55px;height:55px}.install{padding:10px 13px;min-width:72px;font-size:13px}.filters-shop button{padding:9px 12px;font-size:13px}.filters-shop>div{gap:6px}.order h2{font-size:18px;flex:1}.order select{font-size:13px}.identity h3{font-size:18px}.mini{font-size:12px}.catalog article{padding:14px 0}.spot small{font-size:11px}}
+@media(max-width:380px){.filters-shop button{font-size:12px;padding:9px 8px}.install .ic{display:none}.spot h1{font-size:22px}.sleeve{gap:9px}.shop-nav.wrap>a{font-size:17px}.locale.wrap{font-size:12px}.art img{width:48px;height:48px}.shop-nav.wrap>div a{font-size:11px}.shop-nav.wrap svg{width:20px}.locale button{font-size:13px}.maker,.avg,.reviews summary{font-size:12px}}

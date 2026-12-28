@@ -46,3 +46,11 @@ for(const [host,app,path] of [['tavort.store','store','/so/'],['developer.tavort
  assert.equal((await flow(callback+dest.searchParams.get('state'))).Location,path)
  assert.match((await flow(callback+dest.searchParams.get('state'))).Location,/retry/)
 }
+for(const [mode,view] of [['google','googleStart'],['email','login'],['register','register']]){
+ const flow=(url,method='GET')=>invoke(url,method,true,'tavort.store')
+ const dest=new URL((await flow('/api/account?'+mode+'=1&lang=so&page=apps%2Fnumelixa','POST')).data.url)
+ assert.equal(dest.searchParams.get('view'),view)
+ assert.equal(dest.searchParams.get('app'),'store')
+ global.fetch=async()=>Response.json({key:dummy})
+ assert.equal((await flow(callback+dest.searchParams.get('state'))).Location,'/so/apps/numelixa/')
+}
