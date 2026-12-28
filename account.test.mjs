@@ -32,7 +32,7 @@ assert.equal(data.profile.qr.length,25)
 await invoke('/api/account?logout','POST')
 assert.equal((await invoke('/api/account')).data.profile,null)
 console.log('Tavort callback, CSRF, cookie scope, QR, no token exposure and logout passed')
-for(const [host,app,path] of [['tavort.store','store','/so/'],['developer.tavort.store','publisher','/']]){
+for(const [host,app,path] of [['tavort.store','store','/'],['developer.tavort.store','publisher','/']]){
  const flow=(url,method='GET',same=true)=>invoke(url,method,same,host)
  assert.equal((await flow('/api/account?start=1','POST',false)).n,403)
  const dest=new URL((await flow('/api/account?start=1&lang=so','POST')).data.url)
@@ -52,5 +52,34 @@ for(const [mode,view] of [['google','googleStart'],['email','login'],['register'
  assert.equal(dest.searchParams.get('view'),view)
  assert.equal(dest.searchParams.get('app'),'store')
  global.fetch=async()=>Response.json({key:dummy})
- assert.equal((await flow(callback+dest.searchParams.get('state'))).Location,'/so/apps/numelixa/')
+ assert.equal((await flow(callback+dest.searchParams.get('state'))).Location,'/apps/numelixa/')
 }
+for(const page of ['app','publisher']){
+ const flow=(url,method='GET')=>invoke(url,method,true,'tavort.store')
+ const dest=new URL((await flow('/api/account?email=1&page='+page+'%2F'+dummy,'POST')).data.url)
+ global.fetch=async()=>Response.json({key:dummy})
+ assert.equal((await flow(callback+dest.searchParams.get('state'))).Location,'/'+page+'/?id='+dummy)
+}
+import publisher from './api/publisher.mjs'
+import store from './api/store.mjs'
+async function proxy(api,url,body,key=dummy){
+ const host=api===store?'tavort.store':'developer.tavort.store'
+ const headers={host,origin:'https://'+host,'x-tavort':api===store?'store':'publisher','content-type':'application/json'}
+ const r={status(n){this.n=n;return this},setHeader(k,v){this[k]=v},end(){},json(v){this.data=v}}
+ await api({url,method:body?'POST':'GET',body,headers,cookies:{'__Host-tv-access':key}},r)
+ return r
+}
+assert.equal((await proxy(publisher,'/',{op:'startApk'},'')).n,401)
+global.fetch=async(_,options)=>{
+ const d=JSON.parse(options.body)
+ assert.equal(d.app,'publisher');assert.equal(d.op,'startApk');assert.equal(d.size,512)
+ return Response.json({upload:{id:dummy},key:dummy})
+}
+assert.deepEqual((await proxy(publisher,'/',{op:'startApk',size:512})).data,{upload:{id:dummy}})
+for(const download of [true,false]){
+ global.fetch=async()=>Response.json({apps:[{app:dummy,download}]})
+ const result=await proxy(store,'/?download='+dummy)
+ assert.equal(result.n,download?302:404)
+ if(download)assert.equal(result.Location,'https://www.numelixa.com/tavort/apk?app='+dummy)
+}
+assert.equal((await proxy(store,'/?download=https://example.com')).n,404)

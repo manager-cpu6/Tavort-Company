@@ -1,4 +1,5 @@
 const urls=new Map([['numelixa','https://www.numelixa.com/api/mobile/apk'],['dl-tavort','https://quickdl.site/download/DL-Tavort.apk']])
+const product=x=>urls.has(x)||typeof x==='string'&&/^[\w-]{43}$/.test(x)
 export default async function store(req,res){
  res.setHeader('Cache-Control','private, no-store')
  res.setHeader('Referrer-Policy','strict-origin')
@@ -13,7 +14,7 @@ export default async function store(req,res){
  const key=req.cookies?.['__Host-tv-access']
  const valid=typeof key==='string'&&/^[\w-]{43}$/.test(key)
  const d=req.body||{}
- if(write&&(!valid||!['review','removeReview'].includes(d.op)||!urls.has(d.product)))return error(403)
+ if(write&&(!valid||!['review','removeReview'].includes(d.op)||!product(d.product)))return error(403)
  const payload=write?{op:d.op,product:d.product,nickname:d.nickname,comment:d.comment,stars:d.stars}:{op:'store'}
  if(Buffer.byteLength(JSON.stringify(payload))>3200)return error(413)
  const send=authenticated=>fetch('https://www.numelixa.com/tavort',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,app:host==='tavort.store'?'store':'tavort',key:authenticated?key:undefined}),redirect:'error',signal:AbortSignal.timeout(9000)})
@@ -24,8 +25,8 @@ export default async function store(req,res){
   const data=await r.json()
   if(!Array.isArray(data.apps))return error(503)
   if(target&&!write){
-   if(!urls.has(target)||!data.apps.find(a=>a.app===target)?.download)return error(404)
-   res.setHeader('Location',urls.get(target))
+   if(!product(target)||!data.apps.find(a=>a.app===target)?.download)return error(404)
+   res.setHeader('Location',urls.get(target)||'https://www.numelixa.com/tavort/apk?app='+encodeURIComponent(target))
    return res.status(302).end()
   }
   return res.status(200).json({apps:data.apps,signedIn:!!data.signedIn})

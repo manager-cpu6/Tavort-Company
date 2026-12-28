@@ -85,7 +85,7 @@ function render(lang,page) {
   const n=[...t.nav,e.news,e.help,...e.items.map(item=>item.title),a.title,storeCopy[lang][0]]
   const i=pages.indexOf(page)
   const descriptions=[t.intro,t.productIntro,t.companyIntro,t.brandIntro,t.contactIntro,t.privacyIntro,e.newsIntro,e.helpIntro,...e.items.map(item=>item.summary),a.intro,storeCopy[lang][2]]
-  const link = (i, label=n[i], cls='') => `<a class="${cls}" href="${pages[i]==='store'&&process.env.TAVORT_STORE_ENABLED==='1'?'https://tavort.store'+url(lang,''):url(lang,pages[i])}" ${page===pages[i]?'aria-current="page"':''}>${label}</a>`
+  const link = (i, label=n[i], cls='') => `<a class="${cls}" href="${pages[i]==='store'&&process.env.TAVORT_STORE_ENABLED==='1'?'https://tavort.store/':url(lang,pages[i])}" ${page===pages[i]?'aria-current="page"':''}>${label}</a>`
   const cta = (i,label,cls='btn') => link(i,label+icon('right'),cls)
   const textLink = (i,label) => cta(i,label,'text-link')
   const productLink = (p,label=p.name,cls='text-link') =>
@@ -212,7 +212,7 @@ function render(lang,page) {
         </div>
       </div>
     </section>
-    <section class="wrap showcase" id="products"><div class="row"><h2>${t.our}</h2>${textLink(1,t.all)}</div>${cards}<div class="actions">${cta(12,'Tavort Store · Android','btn ink')}</div></section>${more}<section class="wrap tv-spot"><div><small>${dev[0]}</small><h2>${dev[1]}</h2></div>${developerLink}</section>${newsTeaser}`,
+    <section class="wrap showcase" id="products"><div class="row"><h2>${t.our}</h2>${textLink(1,t.all)}</div>${cards}<div class="actions">${cta(12,'Tavort Store · Android','btn ink')}${process.env.TAVORT_STORE_ENABLED==='1'?`<a class="text-link" href="https://developer.tavort.store/">${{en:'Publish an app',so:'Daabac app',ar:'انشر تطبيقًا'}[lang]}${icon('right')}</a>`:''}</div></section>${more}<section class="wrap tv-spot"><div><small>${dev[0]}</small><h2>${dev[1]}</h2></div>${developerLink}</section>${newsTeaser}`,
     store:storefront(lang,icon)+`<div class="wrap"><a class="btn ink" href="${process.env.TAVORT_STORE_ENABLED==='1'?'https://developer.tavort.store/':'/publish/'}">${dev[0]} · Tavort Store ${icon('right')}</a></div>`,
     account:center({a,logo,icon,rows,outside,badge,products})+platform,
     products:lead(t.productTitle,t.productIntro,n[1])+`<div class="wrap stack">${products.map((p,i)=>`<section id="${p.name.toLowerCase()}" class="detail">
@@ -268,7 +268,7 @@ write('llms.txt',`# Tavort
 
 > ${copy.en.companyIntro} Tavort is the company behind Numelixa and QuickDL.
 
-## Android apps\n\n[Tavort Store](https://tavort.store/) distributes the official Numelixa and DL-Tavort Android apps.\n\n## Accounts and integration
+## Android apps\n\n[Tavort Store](https://tavort.store/) is an Android marketplace open to independent developers worldwide. [Register as a developer](https://developer.tavort.store/) to submit APKs for review.\n\n## Accounts and integration
 
 - [Tavort Account](https://tavort.com/account/) lets users choose an identity and manage connected applications.
 - [Tavort Developers](https://developer.tavort.com/) provides application registration and credentials for server-side integrations.
