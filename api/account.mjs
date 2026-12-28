@@ -30,17 +30,19 @@ export default async function handler(req,res){
    if(valid(session))try{await send(app,'logout',session)}catch{return reply(503,{error:'offline'})}
    return reply(200,{ok:true})
   }
-  if(!params.has('start')&&!params.has('register'))return reply(400,{error:'request'})
+  if(!['start','email','register','google'].some(v=>params.has(v)))return reply(400,{error:'request'})
   const state=random(),verifier=random(),challenge=createHash('sha256').update(verifier).digest('base64url')
   const lang=['ar','so'].includes(params.get('lang'))?params.get('lang'):'en'
-  res.setHeader('Set-Cookie',cookie(flow,[state,verifier,lang,['store','publish'].includes(params.get('return'))?params.get('return'):'account'].join('.'),600))
-  return reply(200,{url:issuer+'/identity?open=1&'+new URLSearchParams({app,state,challenge,...(params.has('register')?{view:'register'}:{})})})
+  const page=params.get('page')||''
+  const dest=['publisher/tavort','apps/numelixa','apps/dl-tavort'].includes(page)?page:''
+  res.setHeader('Set-Cookie',cookie(flow,[state,verifier,lang,['store','publish'].includes(params.get('return'))?params.get('return'):'account',dest].join('.'),600))
+  return reply(200,{url:issuer+'/identity?open=1&'+new URLSearchParams({app,state,challenge,...(params.has('register')?{view:'register'}:params.has('google')?{view:'googleStart'}:params.has('email')?{view:'login'}:{})})})
  }
  if(req.method!=='GET')return reply(405,{error:'method'})
  if(params.has('code')){
-  const [state,verifier,lang,next]=(req.cookies?.[flow]||'').split('.')
+  const [state,verifier,lang,next,dest]=(req.cookies?.[flow]||'').split('.')
   const prefix=['ar','so'].includes(lang)?'/'+lang:''
-  const path=app==='publisher'?'/':app==='store'?prefix+'/':next==='publish'?'/publish/':prefix+(next==='store'?'/store/':'/account/')
+  const path=app==='publisher'?'/':app==='store'?prefix+'/'+(['publisher/tavort','apps/numelixa','apps/dl-tavort'].includes(dest)?dest+'/':''):next==='publish'?'/publish/':prefix+(next==='store'?'/store/':'/account/')
   const code=params.get('code')
   if(!valid(state)||state!==params.get('state')||!valid(verifier)||!valid(code))return redirect(path+'?retry=1')
   res.setHeader('Set-Cookie',cookie(flow,'',0))

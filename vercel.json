@@ -7,6 +7,39 @@
       "source": "/admin/",
       "destination": "https://www.numelixa.com/tavort?admin=1",
       "permanent": false
+    },
+    {
+      "source": "/store/",
+      "has": [
+        {
+          "type": "host",
+          "value": "tavort.com"
+        }
+      ],
+      "destination": "https://tavort.store/",
+      "permanent": false
+    },
+    {
+      "source": "/so/store/",
+      "has": [
+        {
+          "type": "host",
+          "value": "tavort.com"
+        }
+      ],
+      "destination": "https://tavort.store/so/",
+      "permanent": false
+    },
+    {
+      "source": "/ar/store/",
+      "has": [
+        {
+          "type": "host",
+          "value": "tavort.com"
+        }
+      ],
+      "destination": "https://tavort.store/ar/",
+      "permanent": false
     }
   ],
   "headers": [

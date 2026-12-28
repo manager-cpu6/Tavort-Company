@@ -3,6 +3,24 @@
  if(!root)return
  const l=JSON.parse(root.dataset.labels), lang=document.documentElement.lang
  const find=sel=>root.querySelector(sel), list=find('.shelves'), cards=Array.from(list.children), search=find('input'), order=find('select'), notice=find('#notice'),retry=find('#retry-shop')
+ const dialog=find('#providers'),entry=document.querySelector('#enter-store')
+ let pending=''
+ if(dialog&&entry){
+  entry.onclick=()=>{pending='';dialog.showModal()}
+  dialog.querySelector('.close').onclick=()=>dialog.close()
+  dialog.querySelectorAll('[data-login]').forEach(b=>b.onclick=async()=>{
+   b.disabled=true
+   try{
+    const query=new URLSearchParams({[b.dataset.login]:'1',lang,return:'store',page:location.pathname.split('/').filter(x=>x&&!['so','ar'].includes(x)).join('/')})
+    const r=await fetch('/api/account?'+query,{method:'POST',headers:{'X-Tavort':'account'}})
+    const url=new URL((await r.json()).url)
+    if(!r.ok||url.origin!=='https://www.numelixa.com'||url.pathname!=='/tavort/identity')throw Error()
+    if(pending)sessionStorage.setItem('tv-store',pending)
+    location.assign(url.href)
+   }catch{dialog.querySelector('[role=alert]').textContent=l[22]}
+   finally{b.disabled=false}
+  })
+ }
  let filter=0,busy=false
  const update=()=>{
   const term=search.value.trim().toLowerCase()
@@ -28,6 +46,7 @@
    const exit=document.getElementById('exit-store')
    if(exit){
     exit.hidden=!result.signedIn
+    if(entry)entry.hidden=!!result.signedIn
     exit.onclick=async()=>{await fetch('/api/account?logout=1',{method:'POST',headers:{'X-Tavort':'account'}});location.reload()}
    }
    for(const v of result.apps)draw(v,result.signedIn)
@@ -62,6 +81,7 @@
    box.append(node('p',l[33]))
    const login=node('button',l[16])
    login.onclick=async()=>{
+    if(dialog){pending=v.app;dialog.showModal();return}
     login.disabled=true
     try{
      const r=await fetch('/api/account?start=1&return=store&lang='+lang,{method:'POST',headers:{'X-Tavort':'account'}})

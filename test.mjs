@@ -136,3 +136,20 @@ test('standalone store has localized app data, publisher portal and correct down
  }
  assert.ok(read('/publish/index.html').includes('id="workspace"'))
 })
+test('store keeps publisher, details and locale links inside the catalog',()=>{
+ for(const prefix of ['','so/','ar/']){
+  const pub='/'+prefix+'publisher/tavort/'
+  for(const path of ['/_market/'+prefix,pub,'/'+prefix+'apps/numelixa/','/'+prefix+'apps/dl-tavort/']){
+   const page=read(path+'index.html')
+   assert.ok(page.includes('href="'+pub+'" class="maker"'))
+   assert.doesNotMatch(page,/>Tavort\.com<|href="https:\/\/tavort\.com\/company\//i)
+   assert.ok(page.includes('data-login="google"')&&page.includes('data-login="email"'))
+   assert.ok(page.includes('data-login="start"')&&page.includes('data-login="register"'))
+  }
+  const about=read(pub+'index.html')
+  assert.match(about,/tavort-white\.svg/)
+  for(const key of ['numelixa','dl-tavort'])assert.ok(about.includes('href="/'+prefix+'apps/'+key+'/"'))
+ }
+ assert.ok(existsSync('dist/assets/google-signin.svg'))
+ assert.ok(existsSync('dist/storefront.css'))
+})
