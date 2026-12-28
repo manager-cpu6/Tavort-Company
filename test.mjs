@@ -127,7 +127,9 @@ test('Developer directory, machine-readable integration details and branded mail
 test('English discover page separates the community from the official catalog',()=>{
  const home=read('/_market/index.html')
  assert.match(home,/Discover Android apps/)
- assert.doesNotMatch(home,/hreflang=|Soomaali|العربية|numelixa|dl-tavort/i)
+ assert.doesNotMatch(home,/hreflang=|Soomaali|العربية/i)
+ assert.match(home,/com\.numelixa\.app/)
+ assert.match(home,/com\.tavort\.dl/)
  assert.ok(home.includes('href="/apps/"'))
  assert.match(read('/publish/index.html'),/upload.js/)
  assert.ok(!existsSync('dist/_market/so/index.html'))
@@ -136,12 +138,13 @@ test('English discover page separates the community from the official catalog',(
   const page=read('/'+path+'/index.html')
   assert.match(page,/lang="en"/)
   assert.doesNotMatch(page,/hreflang=|>Tavort\.com<|href="https:\/\/tavort\.com\/company\//i)
-  for(const action of ['start','google','email','register'])assert.ok(page.includes('data-login="'+action+'"'))
+  assert.doesNotMatch(page,/Continue with Google|data-login="google"/)
+  for(const action of ['start','email','register'])assert.ok(page.includes('data-login="'+action+'"'))
  }
  const about=read('/publisher/tavort/index.html')
  assert.match(about,/tavort-white\.svg/)
  for(const key of ['numelixa','dl-tavort']){
-  assert.ok(about.includes('href="/apps/'+key+'/"'))
+  assert.ok(about.includes('href="/app/?id='+(key==='numelixa'?'com.numelixa.app':'com.tavort.dl')+'"'))
   const app=read('/apps/'+key+'/index.html')
   assert.ok(app.includes('href="/publisher/tavort/" class="maker"'))
   assert.ok(app.includes('https://tavort.store/api/store?download='+key))
