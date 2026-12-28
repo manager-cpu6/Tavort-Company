@@ -101,7 +101,7 @@ dialog [role=alert]{color:#9b184e}
 @media(prefers-reduced-motion:no-preference){.orbit{animation:drift 6s ease-in-out infinite alternate}.spot a,.pitch a{transition:transform .2s}.spot a:hover,.pitch a:hover{transform:translateY(-3px)}}
 @keyframes drift{to{transform:translateY(2.5%) rotate(3deg)}}
 .filters-shop .rail{flex-wrap:nowrap;overflow:auto;scrollbar-width:thin;scrollbar-color:#dedcf3 transparent;padding:3px 2px 9px;margin-bottom:0}
-.rail button{white-space:nowrap}
+.rail button{white-space:nowrap;flex:none}
 .filters-shop .order{margin-top:14px}
 .pitch,#shop-empty{border-radius:20px;padding:22px 26px;margin:20px 0;background:#f3f3ff;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
 .pitch h2{font-size:20px}.pitch p,#shop-empty p{font-size:14px;color:var(--muted);margin:5px 0 0}

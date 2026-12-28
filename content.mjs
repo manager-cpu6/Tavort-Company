@@ -28,7 +28,7 @@ export const copy = {
     ],
     open:'Visit', support:'Product support',
     companyTitle:'The team behind Numelixa and QuickDL',
-    companyIntro:'Tavort is a technology company that builds web and Android apps for communication and media.',
+    companyIntro:'Tavort builds web and Android apps for communication and media. Through Tavort Store, independent developers worldwide can publish Android apps under their own names.',
     story:'We start with the small moments that interrupt a task. Waiting for a text. Switching between apps to save a video. Each Tavort product tackles one of those moments.',
     approach:'How we build',
     principles:[
@@ -72,7 +72,7 @@ export const copy = {
     ],
     open:'Fur',support:'Taageerada adeegga',
     companyTitle:'Kooxda samaysay Numelixa iyo QuickDL',
-    companyIntro:'Tavort waa shirkad tignoolajiyadeed oo u samaysa webka iyo Android barnaamijyo fududeeya isgaarsiinta iyo kaydinta warbaahinta.',
+    companyIntro:'Tavort waa shirkad tignoolajiyadeed oo u samaysa webka iyo Android barnaamijyo fududeeya isgaarsiinta iyo kaydinta warbaahinta. Tavort Store wuxuu horumariyeyaasha dunida u oggolaanayaa inay magacyadooda ku daabacaan app-yada Android.',
     story:'Waxaan ka bilownaa hawlaha yar yar ee waqti kaa qaata, sida sugidda farriin ama kala wareegidda barnaamijyo si aad muuqaal u kaydsato. Adeeg kasta oo Tavort leedahay wuxuu kuu fududeeyaa mid ka mid ah hawlahaas.',
     approach:'Sida aan u shaqayno',
     principles:[
@@ -115,7 +115,7 @@ export const copy = {
     ],
     open:'زيارة',support:'دعم المنتج',
     companyTitle:'الفريق الذي طوّر Numelixa وQuickDL',
-    companyIntro:'تافورت شركة تقنية تطوّر تطبيقات للويب وأندرويد في مجال الاتصالات والوسائط.',
+    companyIntro:'تافورت شركة تقنية تطوّر تطبيقات للويب وأندرويد في مجال الاتصالات والوسائط. يتيح متجر تافورت للمطوّرين المستقلين حول العالم نشر تطبيقات أندرويد بأسمائهم.',
     story:'نبدأ من اللحظات الصغيرة التي تقاطع عملك، مثل انتظار رسالة أو التنقل بين التطبيقات لحفظ مقطع فيديو. صمّمنا كل منتج من منتجات تافورت لتسهيل إحدى هذه المهام.',
     approach:'كيف نطوّر منتجاتنا',
     principles:[

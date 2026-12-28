@@ -44,14 +44,14 @@ export default async function handler(req,res){
   const prefix=['ar','so'].includes(lang)?'/'+lang:''
   const path=app==='publisher'?'/':app==='store'?/^(app|publisher)\/[\w-]{43}$/.test(dest)?'/'+dest.replace('/','/?id='):'/'+(['publisher/tavort','apps/numelixa','apps/dl-tavort'].includes(dest)?dest+'/':''):next==='publish'?'/publish/':prefix+(next==='store'?'/store/':'/account/')
   const code=params.get('code')
-  if(!valid(state)||state!==params.get('state')||!valid(verifier)||!valid(code))return redirect(path+'?retry=1')
+  if(!valid(state)||state!==params.get('state')||!valid(verifier)||!valid(code))return redirect(path+(path.includes('?')?'&':'?')+'retry=1')
   res.setHeader('Set-Cookie',cookie(flow,'',0))
   try{
    const data=await send(app,'exchange',code,verifier)
-   if(!valid(data?.key))return redirect(path+'?retry=1')
+   if(!valid(data?.key))return redirect(path+(path.includes('?')?'&':'?')+'retry=1')
    res.setHeader('Set-Cookie',[cookie(flow,'',0),cookie(access,data.key,365*86400)])
    return redirect(path)
-  }catch{return redirect(path+'?retry=1')}
+  }catch{return redirect(path+(path.includes('?')?'&':'?')+'retry=1')}
  }
  if(!valid(session))return reply(200,{profile:null})
  try{

@@ -26,7 +26,7 @@ function editor(record,project){
   field.name=name;field.required=required;field.maxLength=max;field.placeholder=placeholder;field.value=record?.[name]||''
   if(name==='description')field.minLength=15
   if(name==='name')field.minLength=2
-  if(name==='packageName')field.pattern='[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*){1,9}'
+  if(name==='packageName')field.pattern='[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*){1,20}'
   label.append(field);f.append(label)
  }
  input(project?'App name':'Publisher name','name',project?'Android app name':'Your studio or public name','text',true,60)
@@ -89,7 +89,7 @@ function editor(record,project){
     data.uploadId=previous.id;progress.hidden=true
     status.textContent='Checking the Android package…'
    }
-   await load(data)
+   status.textContent='';await load(data)
   }catch(e){status.textContent=e.message.startsWith('Choose ')||e.message.startsWith('Use ')||e.message.startsWith('Check ')?e.message:'Upload unavailable. Check your connection and upload limits, then try again.'}
   finally{progress.hidden=true;for(const field of f.elements)field.disabled=false}
  }
@@ -111,11 +111,16 @@ async function load(data){
    if(profile.status==='Pending')container.append(node('p','Profile under review. You can already submit a release.'))
    if(['Pending','Approved'].includes(profile.status)){
     container.append(node('h3','Your releases'))
+    if(!entries.length)container.append(node('p','Your approved, pending and declined releases will appear here.'))
     for(const e of entries){
      const item=node('section','','item')
      item.append(node('strong',e.name+' · '+e.status),node('p',e.packageName+(e.release?' · v'+e.release:'')))
+     if(e.status==='Approved'&&profile.status==='Approved'&&/^[\w-]{43}$/.test(e._id)){
+      const a=node('a','Open store listing ↗','tag')
+      a.href='https://tavort.store/app/?id='+e._id;item.append(a)
+     }
      if(e.note)item.append(node('p',e.note))
-     if(open!==false&&e.status==='Declined')item.append(button('Revise',()=>container.querySelector('form')?.replaceWith(editor(e,true))))
+     if(open!==false&&(e.status==='Declined'||e.status==='Pending'&&!e.release))item.append(button('Revise',()=>container.querySelector('form')?.replaceWith(editor(e,true))))
      container.append(item)
     }
     if(open!==false&&entries.filter(e=>e.status==="Pending"&&e.release).length<3)container.append(editor(null,true))

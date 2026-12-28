@@ -212,7 +212,7 @@ function render(lang,page) {
         </div>
       </div>
     </section>
-    <section class="wrap showcase" id="products"><div class="row"><h2>${t.our}</h2>${textLink(1,t.all)}</div>${cards}<div class="actions">${cta(12,'Tavort Store · Android','btn ink')}</div></section>${more}<section class="wrap tv-spot"><div><small>${dev[0]}</small><h2>${dev[1]}</h2></div>${developerLink}</section>${newsTeaser}`,
+    <section class="wrap showcase" id="products"><div class="row"><h2>${t.our}</h2>${textLink(1,t.all)}</div>${cards}<div class="actions">${cta(12,'Tavort Store · Android','btn ink')}${process.env.TAVORT_STORE_ENABLED==='1'?`<a class="text-link" href="https://developer.tavort.store/">${{en:'Publish an app',so:'Daabac app',ar:'انشر تطبيقًا'}[lang]}${icon('right')}</a>`:''}</div></section>${more}<section class="wrap tv-spot"><div><small>${dev[0]}</small><h2>${dev[1]}</h2></div>${developerLink}</section>${newsTeaser}`,
     store:storefront(lang,icon)+`<div class="wrap"><a class="btn ink" href="${process.env.TAVORT_STORE_ENABLED==='1'?'https://developer.tavort.store/':'/publish/'}">${dev[0]} · Tavort Store ${icon('right')}</a></div>`,
     account:center({a,logo,icon,rows,outside,badge,products})+platform,
     products:lead(t.productTitle,t.productIntro,n[1])+`<div class="wrap stack">${products.map((p,i)=>`<section id="${p.name.toLowerCase()}" class="detail">
