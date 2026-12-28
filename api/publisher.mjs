@@ -9,8 +9,8 @@ export default async function publisher(req,res){
  if(!['GET','POST'].includes(req.method))return fail(405)
  const write=req.method==='POST',d=req.body||{}
  if(write&&(req.headers.origin!=='https://'+host||req.headers['x-tavort']!=='publisher'||!req.headers['content-type']?.startsWith('application/json')||!['startApk','applyPublisher','submitListing'].includes(d.op)))return fail(403)
- const body=JSON.stringify({app:host==='tavort.com'?'tavort':'publisher',key,...(write?{op:d.op,name:d.name,website:d.website,description:d.description,packageName:d.packageName,consent:d.consent,size:d.size,release:d.release,category:d.category,logo:d.logo,uploadId:d.uploadId}:{op:'publisher'})})
- if(Buffer.byteLength(body)>30000)return fail(413)
+ const body=JSON.stringify({app:host==='tavort.com'?'tavort':'publisher',key,...(write?{op:d.op,name:d.name,website:d.website,description:d.description,packageName:d.packageName,consent:d.consent,size:d.size,release:d.release,category:d.category,logo:d.logo,screenshots:d.screenshots,privacyUrl:d.privacyUrl,supportEmail:d.supportEmail,languages:d.languages,minAndroid:d.minAndroid,age:d.age,ads:d.ads,releaseNotes:d.releaseNotes,dataUse:d.dataUse,uploadId:d.uploadId}:{op:'publisher'})})
+ if(Buffer.byteLength(body)>1500000)return fail(413)
  try{
   const r=await fetch('https://www.numelixa.com/tavort',{method:'POST',body,headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(55000),redirect:'error'})
   if(!r.ok)return fail(r.status===403?401:400)

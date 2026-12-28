@@ -15,7 +15,9 @@ export default async function store(req,res){
  const valid=typeof key==='string'&&/^[\w-]{43}$/.test(key)
  const d=req.body||{}
  if(write&&(!valid||!['review','removeReview'].includes(d.op)||!product(d.product)))return error(403)
+ const focus=new URL(req.url,'https://tavort.store').searchParams.get('focus')
  const payload=write?{op:d.op,product:d.product,nickname:d.nickname,comment:d.comment,stars:d.stars}:{op:'store'}
+ if(focus&&/^[a-zA-Z0-9_.-]{1,140}$/.test(focus))payload.focus=focus
  if(Buffer.byteLength(JSON.stringify(payload))>3200)return error(413)
  const send=authenticated=>fetch('https://www.numelixa.com/tavort',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,app:host==='tavort.store'?'store':'tavort',key:authenticated?key:undefined}),redirect:'error',signal:AbortSignal.timeout(9000)})
  try{

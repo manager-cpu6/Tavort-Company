@@ -46,7 +46,7 @@ for(const [host,app,path] of [['tavort.store','store','/'],['developer.tavort.st
  assert.equal((await flow(callback+dest.searchParams.get('state'))).Location,path)
  assert.match((await flow(callback+dest.searchParams.get('state'))).Location,/retry/)
 }
-for(const [mode,view] of [['google','googleStart'],['email','login'],['register','register']]){
+for(const [mode,view] of [['email','login'],['register','register']]){
  const flow=(url,method='GET')=>invoke(url,method,true,'tavort.store')
  const dest=new URL((await flow('/api/account?'+mode+'=1&lang=so&page=apps%2Fnumelixa','POST')).data.url)
  assert.equal(dest.searchParams.get('view'),view)
@@ -83,3 +83,5 @@ for(const download of [true,false]){
  if(download)assert.equal(result.Location,'https://www.numelixa.com/tavort/apk?app='+dummy)
 }
 assert.equal((await proxy(store,'/?download=https://example.com')).n,404)
+
+assert.equal((await invoke('/api/account?google=1','POST',true,'tavort.store')).n,400)

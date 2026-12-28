@@ -11,7 +11,7 @@
   dialog.querySelectorAll('[data-login]').forEach(b=>b.onclick=async()=>{
    b.disabled=true
    try{
-    const query=new URLSearchParams({[b.dataset.login]:'1',lang,return:'store',page:(detail||creator)&&valid(id)?view+id:location.pathname.split('/').filter(x=>x&&!['so','ar'].includes(x)).join('/')})
+    const query=new URLSearchParams({[b.dataset.login]:'1',lang,return:'store',page:detail&&cards[0]?(valid(cards[0].id)?view+cards[0].id:'apps/'+cards[0].id):creator&&valid(id)?view+id:location.pathname.split('/').filter(x=>x&&!['so','ar'].includes(x)).join('/')})
     const r=await fetch('/api/account?'+query,{method:'POST',headers:{'X-Tavort':'account'}})
     const url=new URL((await r.json()).url)
     if(!r.ok||url.origin!=='https://www.numelixa.com'||url.pathname!=='/tavort/identity')throw Error()
@@ -32,16 +32,17 @@
   if(['recent','name','top'].includes(params.get('sort')))order.value=params.get('sort')
  }
  const firstParty=[['numelixa','Numelixa','numelixa-app','Communication'],['dl-tavort','DL-Tavort','dl-tavort','Media']]
+ const appLink=v=>'/app/?id='+encodeURIComponent(v.packageName||v.app)
  const normalize=v=>{
   const found=firstParty.findIndex(([key])=>key===v.app)
   if(found===-1)return valid(v.app)&&valid(v.publisherId)?v:null
   const [app,name,icon,category]=firstParty[found]
-  return {...v,app,name,logo:'/assets/'+icon+'.webp',category,description:l[26+found],publisher:'Tavort',official:true}
+  return {...v,app,name,packageName:found?'com.tavort.dl':'com.numelixa.app',logo:'/assets/'+icon+'.webp',category,description:l[26+found],publisher:'Tavort',official:true}
  }
  const make=v=>{
   const card=node('article','')
   card.id=v.app
-  const link=v.official?'/apps/'+v.app+'/':'/app/?id='+v.app
+  const link=appLink(v)
   const head=detail?'h1':'h3'
   card.innerHTML=`<div class="sleeve"><a class="art"></a><div class="identity"><${head}><a></a></${head}><a class="maker"></a><div class="mini"><span></span> <span class="feature" hidden>Featured</span></div></div><a class="install"></a></div><div class="appinfo"><p hidden></p><span class="editor" hidden></span><details class="reviews"><summary><span class="avg"></span><span>Ratings &amp; reviews ⌄</span></summary><div class="distribution"></div><div class="review-box"></div><div class="comments"></div></details></div>`
   const q=s=>card.querySelector(s)
@@ -63,6 +64,7 @@
    const facts=node('div','','facts')
    facts.append(node('b',v.category),node('b','v'+v.release),node('b',(v.size/1048576).toFixed(2)+' MiB'))
    q('p').hidden=false;q('p').before(facts,node('h2','About this app'))
+   if(v.official){q('.reviews').open=true;return card}
    const file=node('details','','checksum')
    file.append(node('summary','Package & integrity'),node('p',v.packageName),node('strong','SHA-256'),node('code',v.digest))
    q('p').after(file);q('.reviews').open=true
@@ -73,7 +75,7 @@
  const display=logged=>{
   if(!library)return
   let input=apps
-  if(detail)input=input.filter(v=>!v.official&&v.app===id)
+  if(detail)input=input.filter(v=>v.packageName===id||v.app===id)
   if(creator){
    input=input.filter(v=>!v.official&&v.publisherId===id)
    find('.publisher-cover').hidden=!input.length
@@ -84,7 +86,6 @@
    }
   }
   if(savedOnly)input=input.filter(v=>bookmarks.has(v.app))
-  if(home&&!search.value.trim())input=input.filter(v=>!v.official)
   for(const old of cards.slice())if(!input.some(v=>v.app===old.id)){old.remove();cards.splice(cards.indexOf(old),1)}
   for(const v of input)if(!cards.some(c=>c.id===v.app)){cards.push(make(v));draw(v,logged)}
  }
@@ -106,16 +107,16 @@
   }
   if(home){
    if(!term)filter='All'
-   find('.discovery').hidden=find('.collections').hidden=!!term
+   find('.categories-more').hidden=find('.discovery').hidden=find('.collections').hidden=!!term
    find('.rail').hidden=!term
-   find('.order h2').textContent=term?'Search results':'New releases'
+   find('.order h2').textContent=term?'Search results':'Apps for you'
   }
   const name=a=>a.querySelector('.identity a').textContent
   cards.sort((a,b)=>order.value==='name'?name(a).localeCompare(name(b)):Number(b.dataset[order.value]||0)-Number(a.dataset[order.value]||0)||Number(b.dataset.recent||0)-Number(a.dataset.recent||0))
   let rank=0
   for(const el of cards){
    const group=view?filter!=='All'&&el.dataset.category!==filter:filter&&el.dataset.group!=filter
-   el.hidden=!!group||![name(el),el.querySelector('.maker')?.textContent,el.dataset.category,el.querySelector('.appinfo p').textContent,el.id==='dl-tavort'?'quickdl media download':el.id==='numelixa'?'sms phone number':''].join(' ').toLowerCase().includes(term)
+   el.hidden=!!group||![name(el),el.querySelector('.maker')?.textContent,el.dataset.category,el.dataset.package,el.querySelector('.appinfo p').textContent,el.id==='dl-tavort'?'quickdl media download':el.id==='numelixa'?'sms phone number':''].join(' ').toLowerCase().includes(term)
    if(view&&order.value==='top'&&!el.hidden&&Number(el.dataset.top))el.dataset.rank=++rank
    else delete el.dataset.rank
    list.append(el)
@@ -148,7 +149,8 @@
   if(busy)return
   busy=true;notice.textContent='';retry.hidden=true
   try{
-   const r=await fetch('/api/store',data?{method:'POST',headers:{'Content-Type':'application/json','X-Tavort':'store'},body:JSON.stringify(data)}:{cache:'no-store'})
+   const focus=detail?id:full?cards[0]?.id:''
+   const r=await fetch('/api/store'+(focus?'?focus='+encodeURIComponent(focus):''),data?{method:'POST',headers:{'Content-Type':'application/json','X-Tavort':'store'},body:JSON.stringify(data)}:{cache:'no-store'})
    if(!r.ok)throw Error()
    const result=await r.json()
    const exit=document.getElementById('exit-store')
@@ -186,7 +188,7 @@
   return stars
  }
  const decorate=(card,v,q)=>{
-  card.querySelectorAll('.saved,.extra,.score,.stat-line,.mini-rating,.actions-entry,.disabled-label').forEach(n=>n.remove())
+  card.querySelectorAll('.saved,.extra,.score,.stat-line,.mini-rating,.actions-entry,.disabled-label,.package-info,.gallery,.disclosures').forEach(n=>n.remove())
   const save=node('button','','saved')
   save.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-5-7 5V4a1 1 0 0 1 1-1Z"/></svg>'
   const refresh=()=>{
@@ -212,16 +214,19 @@
    q('.art').title='View '+v.name
    return
   }
+  const url='https://tavort.store'+appLink(v)
+  history.replaceState(null,'',appLink(v)+location.hash)
+  const copy=node('button','Copy link','share')
+  copy.onclick=async()=>{try{await navigator.clipboard.writeText(url);copy.textContent='Copied ✓'}catch{prompt('Copy app link',url)}}
   const link=node('button','Share','share')
   link.onclick=async()=>{
    try{
-    const url=location.origin+location.pathname+(detail?'?id='+v.app:'')
     if(navigator.share)await navigator.share({title:v.name,url})
     else{await navigator.clipboard.writeText(url);link.textContent='Link copied'}
    }catch(e){if(e.name!=='AbortError')link.textContent='Copy the page URL'}
   }
   const actions=node('div','','actions-entry')
-  actions.append(save,link)
+  actions.append(save,link,copy)
   q('.identity').after(actions)
   const reviews=q('.reviews'),summary=q('.reviews summary')
   summary.replaceChildren(node('h2','Ratings & reviews'),node('span',ratings,'avg'))
@@ -239,6 +244,30 @@
    item.append(node('b',value),node('small',label));info.append(item)
   }
   q('.sleeve').after(info)
+  const pkg=node('code',v.packageName,'package-info')
+  info.after(pkg)
+  if(v.screenshots?.length){
+   const strip=node('div','','gallery')
+   strip.setAttribute('aria-label','App screenshots')
+   v.screenshots.forEach((uri,i)=>{
+    const button=node('button',''),img=node('img','')
+    img.src=uri;img.loading='lazy';img.alt=v.name+' screenshot '+(i+1)
+    button.append(img);strip.append(button)
+    button.onclick=()=>{
+     const modal=node('dialog','','zoom'),large=img.cloneNode(),close=node('button','Close ×')
+     large.loading='eager';modal.append(close,large);document.body.append(modal)
+     modal.onclick=()=>modal.close();modal.onclose=()=>modal.remove();modal.showModal()
+    }
+   })
+   pkg.after(strip)
+  }
+  if(v.dataUse){
+   const extra=node('section','','disclosures')
+   extra.append(node('h2','What’s new'),node('p',v.releaseNotes),node('h2','Compatibility & privacy'),node('p','Android '+v.minAndroid+'+ · '+v.age+' · Ads: '+v.ads),node('p','Languages: '+v.languages),node('strong','Developer’s data declaration'),node('p',v.dataUse))
+   const privacy=node('a','Privacy policy ↗'),support=node('a','Contact developer')
+   privacy.href=v.privacyUrl;privacy.rel='noopener noreferrer nofollow';support.href='mailto:'+encodeURIComponent(v.supportEmail)
+   extra.append(privacy,support);reviews.before(extra)
+  }
   if(v.official){
    q('.facts').hidden=true
    q('.appinfo p').textContent=v.description+(v.app==='numelixa'?' Choose a service, check number availability by country and follow your verification requests.':' Keep your downloads organized for offline viewing. Only save media you have permission to use.')
@@ -249,7 +278,7 @@
    aside.append(node('h2','More by '+v.publisher))
    for(const item of more.slice(0,4)){
     const a=node('a',item.name)
-    a.href=item.official?'/apps/'+item.app+'/':'/app/?id='+item.app
+    a.href=appLink(item)
     if(item.logo){const img=node('img','');img.src=item.logo;img.alt='';a.prepend(img)}
     aside.append(a)
    }
@@ -263,20 +292,25 @@
   sort.setAttribute('aria-label','Sort written reviews')
   for(const n of [0,5,4,3,2,1])filter.add(new Option(n?n+' stars':'All stars',n))
   for(const label of ['Latest','Highest','Lowest'])sort.add(new Option(label))
+  let limit=10
   const render=()=>{
    container.replaceChildren(head)
    const visible=rows.filter(r=>!+filter.value||r.stars===+filter.value)
    if(sort.selectedIndex)visible.sort((a,b)=>(sort.selectedIndex===1?1:-1)*(b.stars-a.stars))
-   for(const r of visible){
+   for(const r of visible.slice(0,limit)){
     const row=node('div','','written'),date=new Date(r.updated).toLocaleDateString('en',{day:'numeric',month:'short',year:'numeric'})
     row.append(node('strong',r.name),starsFor(r.stars),node('small',date),node('p',r.text))
     container.append(row)
+   }
+   if(visible.length>limit){
+    const more=node('button','Show more reviews · '+(visible.length-limit)+' remaining','share')
+    more.onclick=()=>{limit+=10;render()};container.append(more)
    }
    if(!visible.length)container.append(node('p','No written reviews for this rating.'))
   }
   if(!rows.length){container.append(node('p','No written reviews yet.'));return}
   head.append(node('h3','Recent reviews'),filter,sort)
-  filter.onchange=sort.onchange=render
+  filter.onchange=sort.onchange=()=>{limit=10;render()}
   render()
  }
 
@@ -284,11 +318,11 @@
   const card=cards.find(el=>el.id===v.app)
   if(!card)return
   const q=sel=>card.querySelector(sel)
-  card.dataset.category=v.category;card.dataset.recent=Date.parse(v.approved)||0
+  card.dataset.package=v.packageName;card.dataset.category=v.category;card.dataset.recent=Date.parse(v.approved)||0
   card.dataset.top=v.average||0;card.dataset.featured=v.featured?1:0
   q('.feature').hidden=!v.featured
   q('.avg').textContent=v.count?'★ '+v.average.toFixed(1)+' · '+v.count+' '+l[31]:l[9]
-  q('.editor').hidden=!v.editor;q('.editor').textContent=l[10]+' · '+v.editor+' / 5'
+  q('.editor').hidden=!v.editor;q('.editor').textContent='Tavort Store editorial score · '+v.editor+' / 5'+(v.editorNote?' · '+v.editorNote:'')
   q('.install').hidden=!v.download
   if(!v.download)q('.avg').textContent+=' · '+l[22]
   if(view)decorate(card,v,q)
@@ -343,6 +377,7 @@
   }
   color()
   send.onclick=async()=>{
+   if(/https?:\/\/|www\.|[<>]/i.test(comment.value)){feedback.textContent='Remove links and angle brackets.';return}
    if(!value||/[<>@]/.test(nick.value)){feedback.textContent=l[38];return}
    send.disabled=true;await post({op:'review',stars:value,comment:comment.value.trim(),nickname:nick.value.trim(),product:v.app},l[34]);send.disabled=false
    if(!retry.hidden)feedback.textContent=l[22]
