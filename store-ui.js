@@ -163,11 +163,10 @@
    else for(const v of apps)draw(v,logged)
    update()
    if(msg){
-    notice.textContent=msg
     if(full){
      const area=find('.review-box')
-     if(area){area.prepend(node('p',msg,'success'));area.scrollIntoView({block:'center'})}
-    }else notice.scrollIntoView({block:'nearest'})
+     if(area){const status=node('p',msg,'success');status.setAttribute('role','status');area.prepend(status);area.scrollIntoView({block:'center'})}
+    }else{notice.textContent=msg;notice.scrollIntoView({block:'nearest'})}
    }
   }catch{notice.textContent=l[22];retry.hidden=false}
   finally{busy=false}
@@ -296,7 +295,7 @@
   if(view&&!full)return
   const dist=q('.distribution'),box=q('.review-box'),comments=q('.comments')
   dist.replaceChildren();box.replaceChildren();comments.replaceChildren()
-  if(v.count||view) v.distribution.forEach((n,i)=>{
+  if(v.count||view) (v.distribution.length===5?v.distribution:[0,0,0,0,0]).forEach((n,i)=>{
    const row=node('div',''),bar=node('progress','')
    bar.max=v.count||1;bar.value=n;bar.setAttribute('aria-label',(5-i)+' ★')
    row.append(node('span',(5-i)+' ★'),bar,node('small',n));dist.append(row)
@@ -324,7 +323,7 @@
    box.append(login);return
   }
   if(v.mine){
-   box.append(node('strong',l[11]+' · '+l[{pending:17,published:18,hidden:19}[v.mine.status]]))
+   box.append(node('strong',(view?'Your rating':l[11])+' · '+l[{pending:17,published:18,hidden:19}[v.mine.status]]))
    const del=node('button',l[15],'remove-review')
    del.onclick=()=>{if(confirm(l[15]+'?'))post({op:'removeReview',product:v.app},l[35])}
    box.append(del)
@@ -335,6 +334,7 @@
   nick.maxLength=36;nick.rows=1;nick.value=v.mine?.name||'';nick.placeholder=l[12];nick.setAttribute('aria-label',l[12])
   comment.maxLength=500;comment.rows=3;comment.placeholder=l[13];comment.setAttribute('aria-label',l[13]);comment.value=v.mine?.text||''
   feedback.setAttribute('role','status')
+  if(v.mine&&view)send.textContent='Update rating'
   const hint=node('small','','sentiment')
   hint.setAttribute('aria-live','polite')
   const color=()=>Array.from(stars.children).forEach((b,i)=>{b.textContent=i<value?'★':'☆';if(view)hint.textContent=['Choose a rating','Poor','Fair','Good','Very good','Excellent'][value];b.setAttribute('aria-pressed',String(i+1===value))})
@@ -347,7 +347,7 @@
    send.disabled=true;await post({op:'review',stars:value,comment:comment.value.trim(),nickname:nick.value.trim(),product:v.app},l[34]);send.disabled=false
    if(!retry.hidden)feedback.textContent=l[22]
   }
-  box.append(node('p',l[32]),stars,hint,nick,comment,node('small',l[24]),feedback,send)
+  box.append(node('p',v.mine&&view?'Edit your rating':l[32]),stars,hint,nick,comment,node('small',l[24]),feedback,send)
  }
  post().then(()=>{
   const dest=sessionStorage.getItem('tv-store')||location.hash.slice(1)
