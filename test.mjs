@@ -147,3 +147,15 @@ test('English discover page separates the community from the official catalog',(
   assert.ok(app.includes('https://tavort.store/api/store?download='+key))
  }
 })
+
+test('public catalog keeps publishing in one footer and links plain publisher names',()=>{
+ for(const path of ['_market','apps','publisher','publisher/tavort','app','apps/numelixa','apps/dl-tavort']){
+  const body=read('/'+path+'/index.html')
+  assert.equal((body.match(/>Developers<\/a>/g)||[]).length,1)
+  assert.match(body,/class="shop-nav wrap foot"[\s\S]*>Developers<\/a>/)
+  assert.doesNotMatch(body,/class="maker">Tavort [<›>]|class="pitch"/)
+  assert.ok(body.includes('/apps/?saved=1')&&body.includes('/apps/?sort=top'))
+ }
+ assert.ok(read('/publisher/tavort/index.html').includes('class="maker">Tavort</a>'))
+ assert.ok(read('/_market/index.html').includes('class="journey"'))
+})
