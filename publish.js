@@ -101,9 +101,9 @@ function editor(record,project){
   f.append(node('p','Use the package ID from your Android manifest. You can have up to three releases in review. Approved files and listing details will be public.'))
  }
  const consent=node('input');consent.type='checkbox';consent.required=true
- const agree=node('label',' I own or have permission to publish this content and agree to its public distribution after review.','agree')
+ const agree=node('label',' I own or have permission to publish this content and agree to its public distribution upon approval, which may be automatic.','agree')
  agree.prepend(consent)
- const submit=node('button',project?'Upload for review':'Register as developer','act')
+ const submit=node('button',project?'Submit release':'Register as developer','act')
  const status=node('p'),progress=node('progress')
  progress.max=100;progress.hidden=true;status.setAttribute('role','status')
  const rules=node('a','Read publishing requirements ↗');rules.href='https://tavort.store/guidelines/#publish';rules.target='_blank';rules.rel='noopener'
@@ -176,8 +176,11 @@ async function load(data){
      const item=node('section','','item')
      item.append(node('strong',e.name+' · '+e.status),node('p',e.packageName+(e.release?' · v'+e.release:'')))
      if(e.status==='Approved'&&profile.status==='Approved'&&/^[\w-]{43}$/.test(e._id)){
+      item.append(button(e.publisherHidden?'Restore to store':'Hide from store',()=>{
+       if(confirm((e.publisherHidden?'Restore ':'Hide ')+e.name+'?'))load({op:'visibility',packageName:e.packageName,hidden:!e.publisherHidden})
+      }))
       const a=node('a','Open store listing ↗','tag')
-      a.href='https://tavort.store/app/?id='+encodeURIComponent(e.packageName);item.append(a)
+      a.href='https://tavort.store/app/?id='+encodeURIComponent(e.packageName);if(!e.publisherHidden)item.append(a)
      }
      item.append(node('small',(e.downloads||0)+' downloads · '+e.category))
      if(e.status==='Approved'){
