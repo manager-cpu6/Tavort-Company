@@ -27,7 +27,7 @@ async function authorize(req){
     t.repository_id==='1481014354' && t.repository_owner_id==='317984689' &&
     t.repository==='vexdou/Auto-Payment' && t.ref==='refs/heads/main' &&
     t.workflow_ref==='vexdou/Auto-Payment/.github/workflows/android.yml@refs/heads/main' &&
-    t.sub==='repo:vexdou/Auto-Payment:ref:refs/heads/main' &&
+    t.sub==='repo:vexdou@317984689/Auto-Payment@1481014354:ref:refs/heads/main' &&
     ['push','workflow_dispatch'].includes(t.event_name) && t.runner_environment==='github-hosted'))return false
  return t
 }
