@@ -80,7 +80,7 @@ for(const download of [true,false]){
  global.fetch=async()=>Response.json({apps:[{app:dummy,download}]})
  const result=await proxy(store,'/?download='+dummy)
  assert.equal(result.n,download?302:404)
- if(download)assert.equal(result.Location,'https://www.numelixa.com/tavort/apk?app='+dummy)
+ if(download)assert.ok(['tavort.store','pp.tavort.store'].some(h=>result.Location==='https://'+h+'/api/apk/?id='+dummy))
 }
 assert.equal((await proxy(store,'/?download=https://example.com')).n,404)
 

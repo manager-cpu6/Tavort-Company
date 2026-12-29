@@ -164,12 +164,28 @@ async function load(data){
    if(['Pending','Approved'].includes(profile.status)){
     container.append(node('h3','Your releases'))
     if(!entries.length)container.append(node('p','Your approved, pending and declined releases will appear here.'))
+    if(entries.length){
+     const summary=node('div','','release-summary')
+     for(const state of ['Approved','Pending','Declined','Suspended']){
+      const total=entries.filter(e=>e.status===state).length
+      if(total)summary.append(node('span',state+' · '+total,'tag'))
+     }
+     container.append(summary)
+    }
     for(const e of entries){
      const item=node('section','','item')
      item.append(node('strong',e.name+' · '+e.status),node('p',e.packageName+(e.release?' · v'+e.release:'')))
      if(e.status==='Approved'&&profile.status==='Approved'&&/^[\w-]{43}$/.test(e._id)){
       const a=node('a','Open store listing ↗','tag')
       a.href='https://tavort.store/app/?id='+encodeURIComponent(e.packageName);item.append(a)
+     }
+     item.append(node('small',(e.downloads||0)+' downloads · '+e.category))
+     if(e.status==='Approved'){
+      const copy=button('Copy listing link',async()=>{
+       const url='https://tavort.store/app/?id='+encodeURIComponent(e.packageName)
+       try{await navigator.clipboard.writeText(url);copy.textContent='Copied ✓'}catch{prompt('Copy link',url)}
+      })
+      item.append(copy)
      }
      if(e.note)item.append(node('p',e.note))
      if(open!==false&&(e.status==='Declined'||e.status==='Pending'&&!e.release))item.append(button('Revise',()=>container.querySelector('form')?.replaceWith(editor(e,true))))

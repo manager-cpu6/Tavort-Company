@@ -1,3 +1,4 @@
+import {resolveCname} from 'node:dns/promises'
 const urls=new Map([['numelixa','https://www.numelixa.com/api/mobile/apk'],['dl-tavort','https://quickdl.site/download/DL-Tavort.apk']])
 const product=x=>urls.has(x)||typeof x==='string'&&/^[\w-]{43}$/.test(x)
 export default async function store(req,res){
@@ -28,7 +29,9 @@ export default async function store(req,res){
   if(!Array.isArray(data.apps))return error(503)
   if(target&&!write){
    if(!product(target)||!data.apps.find(a=>a.app===target)?.download)return error(404)
-   res.setHeader('Location',urls.get(target)||'https://www.numelixa.com/tavort/apk?app='+encodeURIComponent(target))
+   const cnames=await resolveCname('pp.tavort.store').catch(()=>[])
+   const hostName=cnames.some(v=>/^(?:16dd45a4a5d00a43\.vercel-dns-017\.com|cname\.vercel-dns\.com)\.?$/i.test(v))?'pp.tavort.store':'tavort.store'
+   res.setHeader('Location','https://'+hostName+'/api/apk/?id='+encodeURIComponent(target))
    return res.status(302).end()
   }
   return res.status(200).json({apps:data.apps,signedIn:!!data.signedIn})

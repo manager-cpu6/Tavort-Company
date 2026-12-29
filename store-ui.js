@@ -24,6 +24,27 @@
  const view=root.dataset.view,params=new URLSearchParams(location.search)
  const id=params.get('id'),valid=id=>typeof id==='string'&&/^[\w-]{43}$/.test(id)
  const home=view==='discover',detail=view==='app/',creator=view==='publisher/'
+ if(home){
+  const bar=document.createElement('div')
+  bar.className='browse-controls'
+  list.classList.add('swipe')
+  for(const [label,delta] of [['Previous apps',-1],['Next apps',1],['Grid',0]]){
+   const b=document.createElement('button')
+   b.type='button';b.textContent=delta<0?'←':delta?'→':label
+   b.setAttribute('aria-label',label)
+   b.onclick=()=>{
+    if(delta)list.scrollBy({left:delta*(document.dir==='rtl'?-1:1)*list.clientWidth*.86,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+    else{
+     const swipe=list.classList.toggle('swipe')
+     b.textContent=swipe?'Grid':'Swipe'
+     b.setAttribute('aria-label',b.textContent)
+     for(const btn of bar.children)if(btn!==b)btn.hidden=!swipe
+    }
+   }
+   bar.append(b)
+  }
+  list.before(bar)
+ }
  const library=['discover','apps/','app/','publisher/'].includes(view)
  const full=root.classList.contains('detail'),savedOnly=view==='apps/'&&params.get('saved')==='1'
  const bookmarks=new Set()
