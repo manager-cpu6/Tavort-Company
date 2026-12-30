@@ -24,14 +24,14 @@ for(const r of rewrites.filter(applies)){
 for(const sub of ['_company','_market'])rmSync(assets+'/'+sub,{recursive:true,force:true})
 assert(readFileSync(assets+'/index.html','utf8').includes(host==='tavort.com'?'<title>Tavort —':'<title>Discover Android apps'))
 assert(!existsSync(assets+'/api'))
-writeFileSync(assets+'/_headers','/*\n'+headers[0].headers.map(h=>'  '+h.key+': '+h.value).join('\n')+'\n')
+writeFileSync(assets+'/_headers','/*\n  X-Tavort-Site: '+name+'\n'+headers[0].headers.map(h=>'  '+h.key+': '+h.value).join('\n')+'\n')
 writeFileSync(assets+'/_redirects',redirects.filter(applies).map(r=>r.source+' '+r.destination+' '+(r.permanent?301:302)).join('\n')+'\n')
 writeFileSync(dir+'/worker.mjs',`export default {fetch(request){
  const url=new URL(request.url)
  if(url.hostname===${JSON.stringify(host)} && (url.pathname==='/api'||url.pathname.startsWith('/api/')))return fetch(request)
  return new Response('Not found',{status:404,headers:{'Cache-Control':'no-store'}})
 }}`)
-const live=process.argv[3]==='--live'
+const live=process.argv[3]==='--live'||process.env.WORKERS_CI_BRANCH==='main'
 writeFileSync(dir+'/wrangler.json',JSON.stringify({
  name,main:'worker.mjs',compatibility_date:'2026-01-01',
  workers_dev:!live,preview_urls:!live,
