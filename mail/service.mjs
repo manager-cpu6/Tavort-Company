@@ -1,3 +1,5 @@
+import {quote,receipt as depositReceipt} from './binance.mjs'
+import {manage,effective,limits} from './management.mjs'
 import {authMail} from './auth-mail.mjs'
 import {createHash,randomBytes,randomInt} from 'node:crypto'
 import {plans} from './public/plans.mjs'
@@ -13,8 +15,11 @@ const del=row=>({...row,remove:true})
 const planOf=u=>u.expires>Date.now()?u.plan:'Free'
 const data=row=>row.data
 const invoiceBase='https://www.numelixa.com/api/tavort-mail'
+const cryptoBase='https://checkout.tavort.com/'
+const payUrl=i=>(i.amount?cryptoBase:invoiceBase)+'?id='+i.id
 const ensureId=s=>ok(typeof s==='string'&&/^[0-9a-f]{64}$/.test(s))
-export function makeService({get,list,commit,send,txt,domain,admin,payment=async id=>{
+export function makeService({get,list,commit,send,txt,domain,admin,mailFrom,cryptoReady=quote,payment=async (id,i)=>{
+ if(i.amount)return depositReceipt(i)
  const r=await fetch(invoiceBase+'?status='+id,{redirect:'error',signal:AbortSignal.timeout(6000),cache:'no-store'})
  ok(r.ok,503,'Checkout unavailable. Check again later.');return r.json()
 }}){
@@ -35,11 +40,14 @@ export function makeService({get,list,commit,send,txt,domain,admin,payment=async
  async function route({path,method,body:b={},ip,session,key,idem,after}){
   const now=Date.now(),today=new Date(now).toISOString().slice(0,10),month=today.slice(0,7)
   const post=method==='POST'
-  if(!post&&path.startsWith('/invoice/')){
-   const id=path.slice(9);ensureId(id)
+  const switches=async()=>await get('control','features')||put('control','features',{})
+  if(!post&&(path.startsWith('/invoice/')||path.startsWith('/crypto-invoice/'))){
+   const id=path.slice(path.indexOf('/',1)+1);ensureId(id)
    const i=(await get('invoices',id))?.data
-   ok(i,404,'Unknown invoice.')
-   return {id,price:i.price,plan:i.plan,method:i.method,paid:i.paid,expires:i.expires,workspace:i.uid.slice(0,10)}
+   ok(i&&!!i.amount===path.startsWith('/crypto-invoice/'),404,'Unknown invoice.')
+   const owner=await get('users',i.uid)
+   ok(owner&&owner.data.invoice===id&&effective(owner.data)==='active'&&!owner.data.holds?.purchases&&!(await switches()).data.billing,409,'Invoice unavailable.')
+   return {id,address:i.address,amount:i.amount,created:i.created,price:i.price,plan:i.plan,method:i.method,paid:i.paid,expires:i.expires,workspace:i.uid.slice(0,10)}
   }
   if(post&&path==='/login'){
    const address=String(b.email).trim().toLowerCase()
@@ -47,11 +55,13 @@ export function makeService({get,list,commit,send,txt,domain,admin,payment=async
    const mode=b.mode??'auto'
    ok(['auto','register','login','recover'].includes(mode))
    const prior=await get('users',H(address))
+   ok(prior||!(await switches()).data.registration,403,'New registrations are paused.')
+   ok(!['locked','deleting'].includes(prior?.data.state),403,'Account unavailable. Contact Tavort.')
    const purpose=mode==='recover'?'recover':prior?'login':'register'
    const generation=prior?.data.generation||0
    const code=String(randomInt(10000000,100000000)),challenge=token()
    const limits=await Promise.all([count('otp',H(address)+Math.floor(now/60000),1,now+120000),count('otp',H(ip)+Math.floor(now/3600000),12,now+3600000),count('otp',today,1000,now+2*day)])
-   await commit(...limits,...await reserve(),put('otp',challenge,{address,generation,purpose,digest:H(challenge+code),attempts:0,until:now+300000},now+300000))
+   await commit(...limits,...await reserve(),put('otp',challenge,{address,issued:now,generation,purpose,digest:H(challenge+code),attempts:0,until:now+300000},now+300000))
    await send(authMail(address,code,purpose))
    return {challenge}
   }
@@ -66,14 +76,20 @@ export function makeService({get,list,commit,send,txt,domain,admin,payment=async
    }
    const uid=H(o.address),user=await get('users',uid),s=token(),lifetime=o.address===admin?1800:86400
    const existing=user?.data
+   const removed=await get('removed',uid)
+   ok(!removed||(o.issued||0)>removed.data,401,'Request a fresh code.')
+   ok(!['locked','deleting'].includes(existing?.state),403,'Account unavailable.')
+   const features=await switches()
+   ok(existing||!features.data.registration,403,'Registrations paused.')
    ok((o.generation||0)===(existing?.generation||0),401,'Request a fresh code.')
    if(o.purpose==='recover'&&!existing){
     await commit(del(row))
     ok(false,404,'No workspace is linked to this address. Create an account first.')
    }
-   const owner=user||put('users',uid,{email:o.address,uid,created:now,state:o.address===admin?'active':'review',keys:[],domains:[],plan:'Free',expires:0,terms:now})
+   const owner=user||put('users',uid,{email:o.address,uid,created:now,generation:token(),state:'active',keys:[],domains:[],plan:'Free',expires:0,terms:now})
+   owner.data.state=effective(owner.data)
    if(o.purpose==='recover')owner.data.generation=token()
-   await commit(del(row),put('sessions',H(s),{uid,generation:owner.data.generation||0},now+lifetime*1000),owner)
+   await commit(...(existing?[]:[check(features)]),del(row),put('sessions',H(s),{uid,generation:owner.data.generation||0},now+lifetime*1000),owner)
    return {cookie:s,lifetime}
   }
   const api=path.startsWith('/v1/')
@@ -82,41 +98,19 @@ export function makeService({get,list,commit,send,txt,domain,admin,payment=async
   const uid=access.data.uid||access.data,user=await get('users',uid),u=user?.data
   ok(u,401,'Sign in again.')
   if(!api)ok((access.data.generation||0)===(u.generation||0),401,'Sign in again.')
-  const elevated=!api&&u.email===admin,plan=planOf(u),p=plans[plan]
+  ok(!['locked','deleting'].includes(u.state),401,'Account unavailable.')
+  u.state=effective(u)
+  const elevated=!api&&u.email===admin,plan=planOf(u),p=limits(u,plan)
+  const holds=u.holds||{}
   if(!api&&post&&path==='/logout'){await commit(del(access));return {cookie:'',lifetime:0}}
   if(!api&&path.startsWith('/admin')){
    ok(elevated,403,'Admin only.')
-   if(!post&&path==='/admin'){
-    if(after)ensureId(after)
-    const rows=await list('users',51,after)
-    const accounts=rows.slice(0,50).map(({data:a})=>({uid:a.uid,email:a.email,domains:a.domains,verified:a.verified||[],state:a.state,plan:planOf(a),expires:a.expires,created:a.created,keys:a.keys.length,bounces:a.bounces||0}))
-    return {accounts,next:rows.length>50?accounts.at(-1).uid:null,events:(await list('audit',40)).map(data),invoices:(await list('receipts',40)).map(data),usage:(await get('limits','rolling'))?.data||{},paused:!!(await get('control','pause'))?.data}
-   }
-   if(post&&path==='/admin/control'){
-    const event=put('audit',now+token(),{time:now,action:b.action,target:b.uid||'All'},now+180*day)
-    if(['pause','resume'].includes(b.action)){
-     const flag=await get('control','pause')||put('control','pause',false)
-     event.data.target='All'
-     await commit({...flag,data:b.action==='pause'},event)
-    }else{
-     ensureId(b.uid)
-     const target=await get('users',b.uid)
-     ok(target&&b.uid!==uid&&['suspended','review','active'].includes(b.action))
-     event.data.email=target.data.email
-     if(b.action==='active'){
-      const records=await Promise.all(target.data.domains.map(name=>get(b.uid,'domain'+name)))
-      ok(records.some(d=>d?.data.verified),409,'Verify at least one domain before approval.')
-     }
-     target.data.state=b.action
-     await commit(target,event)
-    }
-    return {ok:true}
-   }
+   return manage({get,list,commit,post,path,after,b,uid,access,admin})
   }
-  const allowedDomains=u.domains.slice(0,p.domains)
+  const allowedDomains=u.domains.slice(0,p.domains).filter(name=>!u.disabled?.includes(name))
   const apiKey=api&&u.keys.slice(0,p.keys).find(x=>x.id===access.sk)
   if(api){
-   ok(u.state==='active'&&apiKey,403,'This API key is inactive.')
+   ok(u.state==='active'&&apiKey&&!apiKey.disabled,403,'This API key is inactive.')
    const names=apiKey.domain?allowedDomains.filter(n=>n===apiKey.domain):allowedDomains
    const records=await Promise.all(names.map(n=>get(uid,'domain'+n)))
    ok(records.some(r=>r?.data.verified),403,'Verify your sending domain first.')
@@ -133,7 +127,10 @@ export function makeService({get,list,commit,send,txt,domain,admin,payment=async
    const item=await get(uid,'domain'+name),d=item?.data
    ok(d?.verified&&d.dkim,403,'Verify ownership and DKIM before continuing.')
    const owns=await txt('_tavort.'+name,d.proof)
-   const ready=owns&&await txt(d.selector+'._domainkey.'+name,d.dkim)&&await domain(name,d.selector,false)
+   const signed=owns&&await txt(d.selector+'._domainkey.'+name,d.dkim)&&await domain(name,d.selector,false)
+   if(signed)d.mail=await mailFrom(name)
+   d.signed=!!signed
+   const ready=signed&&d.mail.state==='active'
    mark(item,ready,owns)
    if(!ready){
     await commit(user,item)
@@ -145,8 +142,9 @@ export function makeService({get,list,commit,send,txt,domain,admin,payment=async
   if(!post&&path==='/v1/usage')return usage()
   if(!post&&path==='/me'){
    const domains=await Promise.all(u.domains.map(async name=>(await get(uid,'domain'+name)).data))
+   for(const d of domains){if(d.verified&&!d.mail){d.signed=true;d.verified=false}}
    const logs=(await list('log'+uid,100)).map(data)
-   return {...await usage(),email:u.email,uid:uid.slice(0,10),keys:u.keys,domains,logs,admin:elevated,expires:u.expires,invoice:u.invoice?(await get('invoices',u.invoice))?.data:null,receipts:(await list('paid'+uid,20)).map(data),paused:!!(await get('control','pause'))?.data}
+   return {...await usage(),holds,disabled:u.disabled||[],features:(await switches()).data,email:u.email,uid:uid.slice(0,10),keys:u.keys,domains,logs,admin:elevated,expires:u.expires,invoice:u.invoice?(await get('invoices',u.invoice))?.data:null,receipts:(await list('paid'+uid,20)).map(data),paused:!!(await get('control','pause'))?.data}
   }
   if(post&&path==='/revoke'){
    const k=u.keys.find(x=>x.id===b.id);ok(k)
@@ -158,47 +156,67 @@ export function makeService({get,list,commit,send,txt,domain,admin,payment=async
    ok(u.invoice,404,'No invoice.')
    const item=await get('invoices',u.invoice),i=item.data
    if(i.paid)return {paid:true}
-   const receipt=await payment(i.id)
+   if(i.amount)await commit(await count('settle',uid+Math.floor(now/60000),5,now+60000))
+   const receipt=await payment(i.id,i).catch(()=>null)
+   ok(receipt,503,'Payment verification unavailable. Retry without paying again.')
    ok(receipt.id===i.id&&receipt.paid===true&&receipt.price===i.price&&receipt.plan===i.plan,409,'Payment pending. Complete checkout, then check again.')
+   const proof=[]
+   if(i.amount){
+    ok(receipt.amount===i.amount&&clean(receipt.depositId,128),409,'Unmatched deposit.')
+    proof.push(put('deposits',H(receipt.depositId),i.id))
+   }
    u.plan=i.plan;u.expires=Math.max(u.expires,now)+30*day;i.paid=true
-   const entry={id:i.id,price:i.price,plan:i.plan,time:now,method:i.method,workspace:uid.slice(0,10)}
-   await commit(user,item,put('receipts',now+i.id,entry),put('paid'+uid,now+i.id,entry))
+   const entry={id:i.id,price:i.price,plan:i.plan,time:now,amount:i.amount,method:i.method,workspace:uid.slice(0,10)}
+   await commit(check(access),...proof,user,item,put('receipts',now+i.id,entry),put('paid'+uid,now+i.id,entry))
    return {paid:true}
   }
   ok(u.state!=='suspended',403,'Sending suspended. Contact Tavort.')
   if(post&&path==='/checkout'){
-   ok(u.state==='active',403,'Wait for approval before paying.')
+   const features=await switches()
+   ok(u.state==='active'&&!holds.purchases&&!features.data.billing,403,'Purchases are paused.')
    ok(Object.hasOwn(plans,b.plan)&&plans[b.plan].price&&['Crypto','Wallet'].includes(b.method))
    ok(plan==='Free'||plan===b.plan,409,'You can renew this plan or switch after expiry.')
    if(u.invoice){
     const prev=(await get('invoices',u.invoice)).data
     if(!prev.paid){
-     if(prev.expires>now)return {url:invoiceBase+'?id='+prev.id}
-     const receipt=await payment(prev.id)
+     if(prev.expires>now){ok(prev.plan===b.plan&&prev.method===b.method,409,'Resume your current invoice first.');return {url:payUrl(prev)}}
+     const receipt=await payment(prev.id,prev)
      ok(receipt.paid===false,409,'Check the previous payment first.')
     }
    }
    const id=token();u.invoice=id
    const i={id,uid,price:plans[b.plan].price,plan:b.plan,method:b.method,expires:now+3600000,paid:false}
-   await commit(user,put('invoices',id,i))
-   return {url:invoiceBase+'?id='+id}
+   const reserve=[]
+   if(i.method==='Crypto'){
+    await commit(await count('quotes',uid+Math.floor(now/60000),4,now+60000))
+    i.address=await cryptoReady(i.price).catch(()=>null)
+    ok(i.address,503,'Tavort crypto deposits are not available yet. No invoice created.')
+    i.created=now
+    i.amount=(i.price+randomInt(10000,50001)/1000000).toFixed(6)
+    reserve.push(put('crypto-slots',i.amount,id,now+30*day))
+   }
+   await commit(check(access),check(features),user,put('invoices',id,i),...reserve)
+   return {url:payUrl(i)}
   }
   if(post&&path==='/key'){
    ok(clean(b.name,45)&&u.keys.length<p.keys,400,'Check the name or key limit.')
-   ok(u.state==='active',403,'A verified domain and workspace approval are required.')
+   const features=await switches()
+   ok(u.state==='active'&&!holds.keyCreation&&!features.data.keys,403,'Key creation is disabled.')
    const item=await liveDomain(b.domain)
    const secret='tm_live_'+token(),id=H(secret)
    u.keys.push({id,name:b.name,domain:b.domain,prefix:secret.slice(0,15),created:now})
-   await commit(check(access),user,item,put('keys',id,uid));return {secret}
+   await commit(check(features),check(access),user,item,put('keys',id,uid));return {secret}
   }
   if(post&&path==='/domain'){
+   const features=await switches()
+   ok(!holds.domainCreation&&!features.data.domains,403,'Adding domains is paused.')
    await commit(await count('add-domains',uid+today,40,now+2*day))
    const name=String(b.name).trim().toLowerCase()
    ok(validDomain(name)&&!/(^|\.)(tavort\.com|tavort\.store|numelixa\.com)$/.test(name),400,'Use a valid domain you own.')
    ok(!u.domains.includes(name)&&u.domains.length<p.domains,409,'Domain exists or plan limit reached.')
    u.domains.push(name)
    const d={name,proof:'tavort-verification='+token(),selector:'tavort'+token().slice(0,10),owns:false,verified:false}
-   await commit(user,put(uid,'domain'+name,d))
+   await commit(check(features),user,put(uid,'domain'+name,d))
    return d
   }
   if(post&&path==='/remove-domain'){
@@ -209,22 +227,27 @@ export function makeService({get,list,commit,send,txt,domain,admin,payment=async
    await commit(user,del(d));return {ok:true}
   }
   if(post&&path==='/check'){
-   ok(u.domains.includes(b.name))
+   ok(u.domains.includes(b.name)&&!u.disabled?.includes(b.name),403,'Domain is disabled.')
    const item=await get(uid,'domain'+b.name),d=item.data
    await commit(await count('checks',uid+Math.floor(now/60000),10,now+60000))
    const owns=await txt('_tavort.'+d.name,d.proof)
    if(!owns){
-    mark(item,false,false);await commit(item,user)
-    ok(false,409,'Ownership TXT not found. Check DNS and retry.')
+    d.signed=false;mark(item,false,false);await commit(item,user)
+    return d
    }
    if(!d.dkim){
     const lock=await get('owners',d.name)
     ok(!lock||lock.data===uid,409,'Contact support for a domain transfer.')
-    if(!lock)await commit(put('owners',d.name,uid))
+    if(!lock)await commit(check(user),check(item),put('owners',d.name,uid))
     try{d.dkim=await domain(d.name,d.selector,true)}
     catch(e){if(e.name==='AlreadyExistsException')ok(false,409,'Existing sender. Contact Tavort support.');throw e}
-   }else d.verified=!!(await txt(d.selector+'._domainkey.'+d.name,d.dkim)&&await domain(d.name,d.selector,false))
-   mark(item,d.verified,true)
+    // Store the public key before slower network checks. Never regenerate it on a retry.
+    mark(item,false,true)
+    await commit(item,user)
+    return d
+   }else d.signed=!!(await txt(d.selector+'._domainkey.'+d.name,d.dkim)&&await domain(d.name,d.selector,false))
+   try{d.mail=await mailFrom(d.name)}catch{d.mail={state:'retry'}}
+   mark(item,d.signed&&d.mail.state==='active',true)
    await commit(item,user);return d
   }
   if(!post&&path.startsWith('/v1/emails/')){
@@ -233,7 +256,7 @@ export function makeService({get,list,commit,send,txt,domain,admin,payment=async
    ok(row&&(!apiKey.domain||row.data.from.split('@')[1]===apiKey.domain),404,'Message not found.');return row.data
   }
   if(post&&path==='/v1/emails'){
-   ok(u.state==='active',403,'Workspace approval required.')
+   ok(u.state==='active'&&!holds.sending,403,'Sending disabled by Tavort.')
    ok(email(b.to)&&email(b.from)&&clean(b.subject,200),422,'Use one recipient, sender and subject.')
    ok((cleanBody(b.text)||cleanBody(b.html))&&[b.text,b.html].every(x=>x===undefined||typeof x==='string'),422,'Provide text or HTML.')
    const name=b.from.split('@')[1]
@@ -250,10 +273,10 @@ export function makeService({get,list,commit,send,txt,domain,admin,payment=async
     const saved=await get('idem'+uid,idem)
     if(saved){
      ok(saved.data.hash===H(JSON.stringify(b)),409,'Use a new idempotency key.')
-     return (await get('log'+uid,saved.data.id)).data
+     const log=await get('log'+uid,saved.data.id);ok(log,409,'Activity cleared. This request was already processed.');return log.data
     }
    }
-   if(now-d.checked>3600000){
+   if(d.mail?.state!=='active'||now-d.checked>3600000){
     await liveDomain(name)
     d.checked=now
    }
@@ -263,7 +286,7 @@ export function makeService({get,list,commit,send,txt,domain,admin,payment=async
    try{await send({to:b.to,from:b.from,subject:b.subject,text:b.text,html:b.html,id,uid});log.status='accepted'}
    catch(e){log.status=e.$metadata?.httpStatusCode<500?'failed':'unknown'}
    const row=await get('log'+uid,id)
-   if(row.data.status==='processing')await commit({...row,data:log,until:now+30*day})
+   if(row?.data.status==='processing')await commit({...row,data:log,until:now+30*day})
    ok(log.status==='accepted',502,'Message '+id+' was not confirmed. Check its status before retrying.')
    return log
   }
@@ -282,9 +305,9 @@ export function makeService({get,list,commit,send,txt,domain,admin,payment=async
    const hash=H(row.data.to.toLowerCase())
    if(!await get('blocked',hash))writes.push(put('blocked',hash,true))
    const user=await get('users',uid)
-   if(user){
+   if(user&&user.data.state!=='deleting'){
     user.data.bounces=(user.data.bounces||0)+(kind==='bounce'?1:0)
-    if(kind==='complaint'||user.data.bounces>=5){user.data.state='suspended';user.data.bounces=0}
+    if(kind==='complaint'||user.data.bounces>=5){if(user.data.state==='locked')user.data.previousState='suspended';else user.data.state='suspended';user.data.bounces=0}
     writes.push(user)
    }
   }
