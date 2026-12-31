@@ -18,6 +18,15 @@ const json=(statusCode,data,cookies=[])=>({statusCode,body:JSON.stringify(data),
 export async function handler(e){
  if(e.source==='aws.ses'&&!e.requestContext){await service.feedback(e.detail);return}
  const {http,domainName}=e.requestContext,{method,sourceIp:peer}=http,path=e.rawPath
+ if(domainName==='checkout.tavort.com'){
+  const pages={'/':['checkout.html','text/html'],'/checkout.mjs':['checkout.mjs','text/javascript'],'/checkout.css':['checkout.css','text/css'],'/brand.svg':['brand.svg','image/svg+xml']}
+  if(method!=='GET')return json(405,{error:'Read only.'})
+  if(Object.hasOwn(pages,path)){
+   const [file,type]=pages[path]
+   return {statusCode:200,headers:{...headers,'Content-Type':type+'; charset=utf-8'},body:readFileSync('public/'+file,'utf8')}
+  }
+  if(!path.startsWith('/crypto-invoice/'))return json(404,{error:'Not found.'})
+ }else if(path.startsWith('/crypto-invoice/'))return json(404,{error:'Not found.'})
  if(method==='GET'&&Object.hasOwn(types,path)){
   return {statusCode:200,headers:{...headers,'Content-Type':types[path]+'; charset=utf-8'},body:readFileSync('public'+(path==='/'?'/index.html':path),'utf8')}
  }
