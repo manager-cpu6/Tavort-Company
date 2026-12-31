@@ -78,7 +78,7 @@ console.log(await res.json())`
   -d '${json}'`
 }
 function snippet(){return '<div class="snippet"><div class="spread"><div>'+['cURL','Node.js','Python'].map(l=>btn(l,'lang',l,l===lang?'selected':'')).join('')+'</div>'+btn(icon('copy')+' Copy','copycode')+'</div><pre>'+esc(code())+'</pre></div>'}
-function docs(){return '<h2>Send your first email</h2><p>Publish ownership TXT, DKIM, MX and SPF. DNS verification runs automatically on Domains. Create a key for that exact domain in API keys. Use a server-side environment variable named TAVORT_KEY. Replace the sample addresses. Keep the key out of browsers, logs and source control.</p>'+snippet()+section('Endpoints','<p><b>POST /v1/emails</b><br>Pass one from and one to address, subject (up to 200 characters), and text or html. The full JSON request must fit within 128 KiB. Your sender must match your key’s domain. A key can only read messages for that domain.</p><p>For safe retries include an <code>Idempotency-Key</code> header of up to 100 characters. Reuse it with the same JSON for 24 hours. Save the returned id. Accepted means the request was accepted for sending. Check delivery separately.</p><p><b>GET /v1/emails/{id}</b> returns status, sender, recipient and time for 30 days.<br><b>GET /v1/usage</b> returns plan, daily and monthly totals. Use the same Bearer header for both.</p><p>401 invalid key · 403 restricted access or missing domain verification · 409 conflict, retry with the same key · 422 invalid message or suppressed recipient · 429 rate or quota reached · 5xx check status before retrying.</p>')}
+function docs(){return '<h2>Send your first email</h2><p>Publish ownership and DKIM TXT records. Point the return-path CNAME to send.tavort.com with proxying off. Tavort manages MX and SPF for this alias. DNS verification runs automatically on Domains. Create a key for that exact domain in API keys. Use a server-side environment variable named TAVORT_KEY. Replace the sample addresses. Keep the key out of browsers, logs and source control.</p>'+snippet()+section('Endpoints','<p><b>POST /v1/emails</b><br>Pass one from and one to address, subject (up to 200 characters), and text or html. The full JSON request must fit within 128 KiB. Your sender must match your key’s domain. A key can only read messages for that domain.</p><p>For safe retries include an <code>Idempotency-Key</code> header of up to 100 characters. Reuse it with the same JSON for 24 hours. Save the returned id. Accepted means the request was accepted for sending. Check delivery separately.</p><p><b>GET /v1/emails/{id}</b> returns status, sender, recipient and time for 30 days.<br><b>GET /v1/usage</b> returns plan, daily and monthly totals. Use the same Bearer header for both.</p><p>401 invalid key · 403 restricted access or missing domain verification · 409 conflict, retry with the same key · 422 invalid message or suppressed recipient · 429 rate or quota reached · 5xx check status before retrying.</p>')}
 function rules(){return '<h2>Terms & sending rules</h2>'+section('Permission first','<p>Use Tavort Mail only for transactional email requested or expected by the recipient. Verify a domain you control and maintain its DNS records. No cold outreach, bought lists, impersonation, deceptive links, phishing, malware or unsolicited promotions.</p><p>Keep keys private. Revoke leaked keys. Respect recipient preferences and stop on complaints. We may block recipients or suspend a workspace after abuse, a complaint or repeated hard bounces. Contact Tavort for review.</p>')+section('Plans and billing','<p>Paid access starts after payment verification. Renewals extend the same plan by 30 days. After expiry, Free limits apply to your first domain and first two keys. Quotas count each reserved send, including unsuccessful delivery attempts. We do not guarantee inbox placement or uninterrupted capacity.</p><p>Check the plan and network before paying. Crypto is paid directly at Tavort Checkout. Wallet purchases require separate confirmation. For billing errors or refund requests, contact Tavort with your receipt ID. Applicable consumer rights are unaffected.</p>')+section('Data & privacy','<p>Tavort uses your sign-in email, sender DNS records and payment references to operate the service. We process message content through infrastructure and delivery providers. Our activity log stores addresses, time and delivery status for 30 days, excluding message bodies. We retain account and payment records for administration and hashed suppression entries to prevent repeat sends. An essential cookie keeps you signed in.</p><p>For privacy requests, account closure, abuse reports or billing support, use <a href="https://tavort.com/">Tavort support</a> and include your workspace ID. Never send us your key or sign-in code.</p>')}
 const empty=msg=>'<p class="empty">'+msg+'</p>'
 function rows(values){return values.map(([title,sub,actions])=>'<div class="row"><div><b>'+esc(title)+'</b><small>'+esc(sub)+'</small></div><div class="actions">'+actions+'</div></div>').join('')}
@@ -137,7 +137,7 @@ function logs(messages){
 function overview(){
  const u=user,s=steps(),complete=s.filter(x=>x[2]).length,first=s.find(x=>!x[2])
  const heading=first?first[1]:'Your sending activity'
- const tips=['Add your domain, then publish the four DNS records.','Choose a verified domain and save its new key on your server.','Use the examples to send your first message.']
+ const tips=['Add your domain, then publish the three DNS records.','Choose a verified domain and save its new key on your server.','Use the examples to send your first message.']
  const lead=u.state==='suspended'?'Sending is suspended':heading
  const detail=u.state==='suspended'?'Contact Tavort to review your workspace.':first?tips[s.indexOf(first)]:'View delivery results and monitor usage for this workspace.'
  const action=u.state==='suspended'?link('Rules','Review rules'):link(first?.[0]||'Emails',first?['Add or verify domain','Open API keys','View API docs'][s.indexOf(first)]:'Open activity')
@@ -164,12 +164,21 @@ function record(d,sign){
 }
 const senderProof=d=>d.owns??d.verified
 const senderReady=d=>d.verified&&d.mail?.state==='active'
-function returnRecord(d,mx){
+function returnRecord(d){
  const zone=zones.get(d.name)||d.name,host='tavort.'+d.name
  const short=zone==='full'?host:host.slice(0,-zone.length-1)
- return `<div class="record"><div class="spread"><b>${mx?'3 · Return path':'4 · SPF authorization'}</b>${chip(d.mail?.[mx?'mx':'spf']?'verified':'pending')}</div>
- <div class="dnsgrid"><div><small>Type</small><code>${mx?'MX':'TXT'}</code></div>${field('Name / host',short)}<div><small>${mx?'Priority':'TTL'}</small><code>${mx?'10':'Auto'}</code></div></div>
- ${field('Value',mx?'feedback-smtp.eu-north-1.amazonses.com':'v=spf1 include:amazonses.com ~all')}<details><summary>Full DNS name</summary>${field('Fully qualified host',host)}</details></div>`
+ const state=d.mail?.state
+ const heading=`<div class="spread"><b>3 · Return path</b>${chip(state==='active'?'verified':state==='activating'?'activating':'pending')}</div>`
+ if(d.mail?.mode==='direct'||(!d.mail?.mode&&d.mail?.mx&&d.mail?.spf)){
+  return `<div class="record">${heading}<p>Existing MX and SPF detected at <b>${esc(host)}</b>. Keep those records in place. No CNAME is needed.</p></div>`
+ }
+ return `<div class="record">${heading}
+ <div class="dnsgrid"><div><small>Type</small><code>CNAME</code></div>${field('Name / host',short)}<div><small>TTL</small><code>Auto</code></div></div>
+ ${field('Target','send.tavort.com')}
+ <p class="dnsnote">Use DNS only. Turn off proxying. Tavort manages MX and SPF through this alias. Keep your inbox MX unchanged.</p>
+ <details><summary>Full DNS name</summary>${field('Fully qualified host',host)}</details>
+ ${state==='wrong-alias'?'<p class="error">This host points to a different target. Confirm it is reserved for Tavort before making changes.</p>':''}
+ ${d.mail?.mode==='unset'&&(d.mail.mx||d.mail.spf)?'<p class="error">A partial setup exists. Do not combine a CNAME with MX or TXT at this host. Contact support before switching.</p>':''}</div>`
 }
 function domains(){
  const ds=user.domains,cap=user.limits.domains
@@ -178,16 +187,15 @@ function domains(){
  (ds.length?ds.map((d,i)=>{
   const off=user.disabled?.includes(d.name)||i>=cap||user.state==='suspended'
   const ready=senderReady(d),open=activeDNS?activeDNS===d.name:!ready&&!off&&d===ds.find(x=>!senderReady(x)&&!user.disabled?.includes(x.name))
-  const message={activating:'Activating the return path…',retry:'Could not read return path. Retrying…',conflict:'A different return path exists. Contact Tavort.'}[d.mail?.state]
-  const pending=!senderProof(d)?'Waiting for ownership TXT':!d.signed?'Waiting for the DKIM signature':message||'Waiting for MX & SPF'
+  const message={'wrong-alias':'Check the CNAME target',activating:'Activating the return path…',retry:'Could not read return path. Retrying…',conflict:'A different return path exists. Contact Tavort.'}[d.mail?.state]
+  const pending=!senderProof(d)?'Waiting for ownership TXT':!d.signed?'Waiting for the DKIM signature':message||'Waiting for the return-path CNAME'
   return `<section class="panel senderCard"><div class="spread"><div class="identity"><span class="symbol">${icon('Domains')}</span><div><b>${esc(d.name)}</b><small>${off?'Unavailable':ready?'Mailed by tavort.'+esc(d.name):'Setup in progress'}</small></div></div>${chip(off?'disabled':ready?'verified':'pending')}</div>
   ${!ready&&!off?`<div role="status" class="watch"><i class="spin"></i><span data-watch="${esc(d.name)}">${pending}</span></div>`:''}
   <details data-dns="${esc(d.name)}" class="sender" ${open?'open':''}><summary><span>${ready?'View DNS records':'DNS setup'}</span></summary>
   <div class="progression">${['Ownership','Signing','Return path'].map((s,j)=>`<span class="${[senderProof(d),d.signed,d.mail?.state==='active'][j]?'passed':''}">${j+1} · ${s}</span>`).join('')}</div>
-  <p>Choose the zone your DNS provider appends to each host. Use full names if it adds nothing. Keep all four records published.</p>${zoneField(d)}
+  <p>Choose the zone your DNS provider appends to each host. Use full names if it adds nothing. Keep the required records published.</p>${zoneField(d)}
   ${record(d,false)+record(d,true)}
-  <p class="dnsnote">Add MX and SPF to <b>tavort.${esc(d.name)}</b> only. Keep your inbox MX unchanged.</p>
-  ${returnRecord(d,true)+returnRecord(d,false)}
+  ${returnRecord(d)}
   <div class="spread"><small>${d.checked?'Last checked '+date(d.checked):'DNS changes can take up to 72 hours.'}</small>${!d.dkim?btn('Remove','remove-domain',d.name):''}</div></details>
   ${ready&&!off?link('Keys','Go to API keys','plain'):''}</section>`
  }).join(''):blank('Domains','Connect your first domain','Send from your own domain or a dedicated subdomain.'))
@@ -221,7 +229,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoDNS()}
 
 function keyGate(){
  if(user.state==='suspended')return banner('lock','Sending suspended','Contact Tavort before creating keys.',link('Rules','View rules'))
- if(!eligible().length)return banner('lock','Verify a domain first','Verify ownership, DKIM, MX and SPF before creating a key.',link('Domains','Open domains'))
+ if(!eligible().length)return banner('lock','Verify a domain first','Verify ownership, DKIM and your return path before creating a key.',link('Domains','Open domains'))
  if(user.features?.keys||user.holds?.keyCreation)return banner('lock','Key creation paused','Contact Tavort for access.')
  if(user.keys.length>=user.limits.keys)return banner('Keys','Key limit reached','Revoke an unused key or review your plan.',link('Billing','Plans'))
  return ''

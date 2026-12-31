@@ -240,7 +240,7 @@ import {checkReturnPath} from './return-path.mjs'
 import {match,quote} from './binance.mjs'
 test('MX requires an exact regional target, SPF and no competing return path',async()=>{
  let writes=0,attrs={}
- const opts={resolveMx:async()=>[{exchange:'feedback-smtp.eu-north-1.amazonses.com.',priority:10}],resolveTxt:async()=>[['v=spf1 include:amazonses.com ~all']],read:async()=>attrs,enable:async (name,host)=>{assert.equal(host,'tavort.owned.example');writes++}}
+ const opts={resolveCname:async()=>[],resolveMx:async()=>[{exchange:'feedback-smtp.eu-north-1.amazonses.com.',priority:10}],resolveTxt:async()=>[['v=spf1 include:amazonses.com ~all']],read:async()=>attrs,enable:async (name,host)=>{assert.equal(host,'tavort.owned.example');writes++}}
  const run=async custom=>(await checkReturnPath('owned.example',{...opts,...custom})).state
  assert.equal(await run({resolveMx:async()=>[]}), 'pending')
  assert.equal(await run({resolveTxt:async()=>[['v=spf1 -all']]}),'pending')
@@ -285,5 +285,42 @@ test('only exact confirmed BEP20 deposits within the window count',async()=>{
  assert.throws(()=>match(i,[d,d]))
  const api=async path=>path.endsWith('address')?{address,coin:'USDT'}:[{coin:'USDT',networkList:[{network:'BSC',depositEnable:true}]}]
  assert.equal(await quote(5,api),address)
+})
+
+
+test('branded alias checks Tavort MX/SPF and waits for the exact customer MAIL FROM',async()=>{
+ const sender='letters.example',host='tavort.'+sender
+ const calls=[]
+ let attrs={}
+ const opts={
+  resolveCname:async h=>{assert.equal(h,host);return ['SEND.Tavort.COM.']},
+  resolveMx:async h=>{assert.equal(h,'send.tavort.com');return [{priority:10,exchange:'feedback-smtp.eu-north-1.amazonses.com'}]},
+  resolveTxt:async h=>{assert.equal(h,'send.tavort.com');return [['v=spf1 ','include:amazonses.com ~all']]},
+  read:async n=>{assert.equal(n,sender);return attrs},
+  enable:async (n,h)=>calls.push([n,h])
+ }
+ const check=overrides=>checkReturnPath(sender,{...opts,...overrides})
+ assert.equal((await check({resolveCname:async()=>['send.tavort.com.example.']})).state,'wrong-alias')
+ assert.equal((await check({resolveMx:async()=>[]})).state,'pending')
+ assert.equal((await check({resolveTxt:async()=>[]})).state,'pending')
+ assert.deepEqual(calls,[])
+ assert.equal((await check()).state,'activating')
+ assert.deepEqual(calls,[[sender,host]])
+ attrs={MailFromDomain:host,MailFromDomainStatus:'PENDING',BehaviorOnMxFailure:'REJECT_MESSAGE'}
+ assert.equal((await check()).state,'activating')
+ attrs.MailFromDomainStatus='SUCCESS'
+ assert.deepEqual(await check(),{mx:true,spf:true,mode:'alias',state:'active'})
+ assert.equal(calls.length,1)
+})
+test('established direct return paths continue to work without an alias',async()=>{
+ const name='legacy.example'
+ const result=await checkReturnPath(name,{
+  resolveCname:async()=>{throw Object.assign(Error(),{code:'ENODATA'})},
+  resolveMx:async host=>{assert.equal(host,'tavort.'+name);return [{priority:10,exchange:'feedback-smtp.eu-north-1.amazonses.com.'}]},
+  resolveTxt:async()=>[['v=spf1 include:amazonses.com ~all']],
+  read:async()=>({MailFromDomain:'tavort.'+name,BehaviorOnMxFailure:'REJECT_MESSAGE',MailFromDomainStatus:'SUCCESS'})
+ })
+ assert.equal(result.mode,'direct')
+ assert.equal(result.state,'active')
 })
 
