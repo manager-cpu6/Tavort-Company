@@ -1,7 +1,7 @@
 import {DynamoDBClient,GetItemCommand,QueryCommand,TransactWriteItemsCommand} from '@aws-sdk/client-dynamodb'
 import {SESv2Client,PutEmailIdentityMailFromAttributesCommand,GetEmailIdentityCommand,CreateEmailIdentityCommand,SendEmailCommand} from '@aws-sdk/client-sesv2'
 import {generateKeyPairSync} from 'node:crypto'
-import {resolveMx,resolveTxt} from 'node:dns/promises'
+import {resolveCname,resolveMx,resolveTxt} from 'node:dns/promises'
 import {makeService} from './service.mjs'
 const ddb=new DynamoDBClient({}),ses=new SESv2Client({maxAttempts:1})
 const TableName='TavortMail'
@@ -55,7 +55,7 @@ export const service=makeService({get,list,commit,domain,txt,send,mailFrom,admin
 import {checkReturnPath} from './return-path.mjs'
 async function mailFrom(name){
  return checkReturnPath(name,{
-  resolveMx,resolveTxt,
+  resolveCname,resolveMx,resolveTxt,
   read:async EmailIdentity=>(await ses.send(new GetEmailIdentityCommand({EmailIdentity}))).MailFromAttributes,
   enable:(EmailIdentity,MailFromDomain)=>ses.send(new PutEmailIdentityMailFromAttributesCommand({EmailIdentity,MailFromDomain,BehaviorOnMxFailure:'REJECT_MESSAGE'}))
  })
