@@ -19,7 +19,7 @@ function fixture(){
   }
  }
  const list=async(p,n)=>[...db.values()].filter(r=>r.pk===p).slice(0,n)
- const mocks={get,list,commit,admin,send:async m=>out.push(m),txt:async()=>true,domain:async(n,s,p)=>p?'public':true,payment:async id=>({paid:true,price:5,plan:'Starter',id})}
+ const mocks={cryptoReady:async()=>'0x'+'a'.repeat(40),mailFrom:async()=>({state:'active'}),get,list,commit,admin,send:async m=>out.push(m),txt:async()=>true,domain:async(n,s,p)=>p?'public':true,payment:async (id,i)=>({paid:true,amount:i.amount,depositId:'tx1',price:5,plan:'Starter',id})}
  const {route,feedback}=makeService(mocks)
  const call=(path,body={},session,key,idem)=>route({path,method:body?'POST':'GET',body,session,key,idem,ip:'local'})
  async function sign(email){
@@ -32,8 +32,7 @@ function fixture(){
   await call('/domain',{name:'owned.example'},s)
   await call('/check',{name:'owned.example'},s)
   await call('/check',{name:'owned.example'},s)
-  const uid=out[0].uid||(await call('/admin',null,a)).accounts.find(x=>x.email==='a@example.com').uid
-  await call('/admin/control',{uid,action:'active'},a)
+  const uid=(await call('/admin',null,a)).accounts.find(x=>x.email==='a@example.com').uid
   const {secret:k}=await call('/key',{name:'API',domain:'owned.example'},s)
   return {s,a,k,uid}
  }
@@ -47,7 +46,7 @@ test('OTP only once and admin access is separate',async()=>{
  const {cookie}=await call('/verify',{challenge,code})
  await assert.rejects(call('/verify',{challenge,code}),{status:401})
  await assert.rejects(call('/admin',null,cookie),{status:403})
- await assert.rejects(call('/checkout',{plan:'Starter',method:'Wallet'},cookie),{status:403})
+ assert.equal((await call('/me',null,cookie)).state,'active')
  await call('/logout',{},cookie)
  await assert.rejects(call('/me',null,cookie),{status:401})
 })
@@ -92,13 +91,13 @@ test('payment settled once with a matching receipt only',async()=>{
  await call('/settle',{},s)
  assert.equal((await call('/me',null,s)).expires,u.expires)
 })
-test('approval requires verified DNS, plan checkout requires approval',async()=>{
+test('active immediately, unlocking and billing work without a domain',async()=>{
  const {call,sign}=fixture(),s=await sign('sender@example.com'),a=await sign('boss@example.com')
  await call('/domain',{name:'own.example'},s)
  const {accounts}=await call('/admin',null,a)
  const {uid}=accounts.find(x=>x.email==='sender@example.com')
- await assert.rejects(call('/admin/control',{uid,action:'active'},a),{status:409})
- await assert.rejects(call('/checkout',{plan:'Business',method:'Wallet'},s),{status:403})
+ await call('/admin/control',{uid,action:'active'},a)
+ assert.match((await call('/checkout',{plan:'Business',method:'Wallet'},s)).url,/numelixa/)
  await call('/remove-domain',{name:'own.example'},s)
  assert.equal((await call('/me',null,s)).domains.length,0)
 })
@@ -127,7 +126,7 @@ test('global pause and daily cap are enforced before sending',async()=>{
  await assert.rejects(call('/v1/emails',message,null,k),{status:429})
  assert.equal(out.length,2)
 })
-test('no key without ownership, DKIM, workspace approval and a selected domain',async()=>{
+test('no key without ownership, DKIM and a selected domain',async()=>{
  const {call,sign,db}=fixture(),s=await sign('sender@example.com'),a=await sign('boss@example.com')
  const create=()=>call('/key',{name:'Prod',domain:'store.example'},s)
  await assert.rejects(create(),{status:403})
@@ -136,10 +135,8 @@ test('no key without ownership, DKIM, workspace approval and a selected domain',
  await call('/check',{name:'store.example'},s)
  await assert.rejects(create(),{status:403})
  await call('/check',{name:'store.example'},s)
- await assert.rejects(create(),{status:403})
  assert(![...db.values()].some(v=>v.pk==='keys'))
  const uid=(await call('/admin',null,a)).accounts.find(x=>x.email==='sender@example.com').uid
- await call('/admin/control',{uid,action:'active'},a)
  await assert.rejects(call('/key',{name:'test'},s),{status:403})
  await assert.rejects(call('/key',{name:'test',domain:'other.example'},s),{status:403})
  assert.match((await create()).secret,/^tm_live_/)
@@ -185,3 +182,108 @@ test('provider status alone cannot override a missing DKIM TXT',async()=>{
  assert.equal(domains[0].owns,true)
  assert.equal(domains[0].verified,false)
 })
+test('legacy pending accounts open automatically and locked accounts lose access',async()=>{
+ const {start,call,db}=fixture(),{uid,k,s,a}=await start()
+ const row=[...db.values()].find(v=>v.pk==='users'&&v.sk===uid)
+ row.data.state='review'
+ assert.equal((await call('/me',null,s)).state,'active')
+ assert.equal((await call('/v1/usage',null,null,k)).state,'active')
+ await call('/admin/control',{uid,action:'locked'},a)
+ await assert.rejects(call('/v1/usage',null,null,k),{status:401})
+ await assert.rejects(call('/me',null,s),{status:401})
+ await call('/admin/control',{uid,action:'active'},a)
+ await assert.rejects(call('/me',null,s),{status:401})
+ await assert.rejects(call('/admin/control',{uid:row.data.uid,action:'locked'},s),{status:401})
+})
+test('per-user restrictions, global switches, key and domain controls, plans and audit',async()=>{
+ const {start,call}=fixture(),{uid,k,s,a}=await start()
+ const control=(action,b={})=>call('/admin/control',{action,uid,...b},a)
+ const info=await call('/admin/workspace',{uid},a)
+ const id=info.keyList[0].id
+ for(const action of ['key-off','domain-off']){
+  await control(action,{id,name:'owned.example'})
+  await assert.rejects(call('/v1/usage',null,null,k),{status:403})
+  await control(action.replace('off','on'),{id,name:'owned.example'})
+  assert.equal((await call('/v1/usage',null,null,k)).state,'active')
+ }
+ await control('plan',{plan:'Starter',days:15})
+ await control('extend',{days:5})
+ await control('allowance',{metric:'month',value:750})
+ assert.equal((await call('/me',null,s)).limits.month,750)
+ await control('reset-limits')
+ assert.equal((await call('/me',null,s)).limits.month,10000)
+ await control('hold',{feature:'sending',block:true})
+ await assert.rejects(call('/v1/emails',message,null,k),{status:403})
+ await control('feature',{feature:'billing',block:true})
+ await assert.rejects(call('/checkout',{plan:'Starter',method:'Crypto'},s),{status:403})
+ await control('feature',{feature:'keys',block:true})
+ await assert.rejects(call('/key',{name:'next',domain:'owned.example'},s),{status:403})
+ await control('revoke-all')
+ await assert.rejects(call('/v1/usage',null,null,k),{status:401})
+ assert((await call('/admin',null,a)).events.length>=10)
+})
+test('account deletion requires exact target, invalidates keys and preserves owner',async()=>{
+ const {call,start,db}=fixture(),{s,a,k,uid}=await start()
+ const owner=(await call('/admin',null,a)).accounts.find(x=>x.email==='boss@example.com')
+ const erase=(uid,confirm)=>call('/admin/control',{action:'erase',uid,confirm},a)
+ await assert.rejects(erase(owner.uid,owner.email),{status:403})
+ await assert.rejects(erase(uid,'wrong@example.com'),{status:400})
+ await call('/v1/emails',message,null,k)
+ let n=0;while((await erase(uid,'a@example.com')).more)assert(++n<10)
+ await assert.rejects(call('/me',null,s),{status:401})
+ await assert.rejects(call('/v1/usage',null,null,k),{status:401})
+ assert(![...db.values()].some(r=>[uid,'log'+uid].includes(r.pk)))
+ assert.equal((await call('/admin',null,a)).accounts.length,1)
+})
+
+import {checkReturnPath} from './return-path.mjs'
+import {match,quote} from './binance.mjs'
+test('MX requires an exact regional target, SPF and no competing return path',async()=>{
+ let writes=0,attrs={}
+ const opts={resolveMx:async()=>[{exchange:'feedback-smtp.eu-north-1.amazonses.com.',priority:10}],resolveTxt:async()=>[['v=spf1 include:amazonses.com ~all']],read:async()=>attrs,enable:async (name,host)=>{assert.equal(host,'tavort.owned.example');writes++}}
+ const run=async custom=>(await checkReturnPath('owned.example',{...opts,...custom})).state
+ assert.equal(await run({resolveMx:async()=>[]}), 'pending')
+ assert.equal(await run({resolveTxt:async()=>[['v=spf1 -all']]}),'pending')
+ attrs={MailFromDomain:'elsewhere.owned.example'}
+ assert.equal(await run(),'conflict')
+ assert.equal(writes,0)
+ attrs={}
+ assert.equal(await run(),'activating')
+ attrs={MailFromDomain:'tavort.owned.example',MailFromDomainStatus:'SUCCESS',BehaviorOnMxFailure:'REJECT_MESSAGE'}
+ assert.equal(await run(),'active')
+ assert.equal(writes,1)
+})
+test('legacy default mail path cannot send or issue another key',async()=>{
+ const {db,start,mocks}=fixture(),{uid,k,s}=await start()
+ const item=[...db.values()].find(r=>r.pk===uid&&r.sk==='domainowned.example')
+ delete item.data.mail
+ const {route}=makeService({...mocks,mailFrom:async()=>({state:'pending'})})
+ await assert.rejects(route({method:'POST',path:'/v1/emails',key:k,body:message}),{status:403})
+ await assert.rejects(route({method:'POST',path:'/key',session:s,body:{name:'new',domain:'owned.example'}}),{status:403})
+ assert.equal((await route({path:'/me',session:s})).domains[0].verified,false)
+})
+test('crypto is separate, closed without credentials and bound to one deposit',async()=>{
+ const {call,sign,mocks}=fixture(),s=await sign('crypto@example.com')
+ const body={plan:'Starter',method:'Crypto'}
+ const disabled=makeService({...mocks,cryptoReady:async()=>null})
+ await assert.rejects(disabled.route({method:'POST',path:'/checkout',session:s,body}),{status:503})
+ const {url}=await call('/checkout',body,s)
+ assert.equal(new URL(url).host,'checkout.tavort.com')
+ const id=new URL(url).searchParams.get('id')
+ await assert.rejects(call('/invoice/'+id,null),{status:404})
+ const i=await call('/crypto-invoice/'+id,null)
+ assert.match(i.amount,/^5\.0\d{5}$/)
+ await call('/settle',{},s)
+ await call('/checkout',body,s)
+ await assert.rejects(call('/settle',{},s),{status:409})
+})
+test('only exact confirmed BEP20 deposits within the window count',async()=>{
+ const address='0x'+'a'.repeat(40),i={address,amount:'5.018900',created:1,expires:100}
+ const d={address,amount:'5.0189',status:1,network:'BSC',coin:'USDT',id:'1',txId:'tx',insertTime:20}
+ assert.equal(match(i,[d]),d)
+ for(const patch of [{coin:'USDC'},{network:'ETH'},{status:0},{insertTime:101},{amount:'5.018901'},{address:'0x'+'1'.repeat(40)}])assert.equal(match(i,[{...d,...patch}]),undefined)
+ assert.throws(()=>match(i,[d,d]))
+ const api=async path=>path.endsWith('address')?{address,coin:'USDT'}:[{coin:'USDT',networkList:[{network:'BSC',depositEnable:true}]}]
+ assert.equal(await quote(5,api),address)
+})
+
