@@ -1,7 +1,7 @@
 import {DynamoDBClient,GetItemCommand,QueryCommand,TransactWriteItemsCommand} from '@aws-sdk/client-dynamodb'
-import {SESv2Client,GetEmailIdentityCommand,CreateEmailIdentityCommand,SendEmailCommand} from '@aws-sdk/client-sesv2'
+import {SESv2Client,PutEmailIdentityMailFromAttributesCommand,GetEmailIdentityCommand,CreateEmailIdentityCommand,SendEmailCommand} from '@aws-sdk/client-sesv2'
 import {generateKeyPairSync} from 'node:crypto'
-import {resolveTxt} from 'node:dns/promises'
+import {resolveMx,resolveTxt} from 'node:dns/promises'
 import {makeService} from './service.mjs'
 const ddb=new DynamoDBClient({}),ses=new SESv2Client({maxAttempts:1})
 const TableName='TavortMail'
@@ -51,4 +51,12 @@ async function send({from,to,subject,text,html,uid,id}){
  const Body={};if(text)Body.Text=data(text);if(html)Body.Html=data(html)
  await ses.send(new SendEmailCommand({ConfigurationSetName:'tavort-mail',FromEmailAddress:from,Destination:{ToAddresses:[to]},Content:{Simple:{Subject:data(subject),Body}},EmailTags:uid?[{Name:'workspace',Value:uid},{Name:'mailid',Value:id}]:[]}))
 }
-export const service=makeService({get,list,commit,domain,txt,send,admin:process.env.ADMIN_EMAIL})
+export const service=makeService({get,list,commit,domain,txt,send,mailFrom,admin:process.env.ADMIN_EMAIL})
+import {checkReturnPath} from './return-path.mjs'
+async function mailFrom(name){
+ return checkReturnPath(name,{
+  resolveMx,resolveTxt,
+  read:async EmailIdentity=>(await ses.send(new GetEmailIdentityCommand({EmailIdentity}))).MailFromAttributes,
+  enable:(EmailIdentity,MailFromDomain)=>ses.send(new PutEmailIdentityMailFromAttributesCommand({EmailIdentity,MailFromDomain,BehaviorOnMxFailure:'REJECT_MESSAGE'}))
+ })
+}
