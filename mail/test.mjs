@@ -32,12 +32,12 @@ function fixture(){
   await call('/domain',{name:'owned.example'},s)
   await call('/check',{name:'owned.example'},s)
   await call('/check',{name:'owned.example'},s)
-  const {secret:k}=await call('/key',{name:'API'},s)
   const uid=out[0].uid||(await call('/admin',null,a)).accounts.find(x=>x.email==='a@example.com').uid
   await call('/admin/control',{uid,action:'active'},a)
+  const {secret:k}=await call('/key',{name:'API',domain:'owned.example'},s)
   return {s,a,k,uid}
  }
- return {db,get,call,sign,out,feedback,start}
+ return {db,get,call,sign,out,feedback,start,mocks}
 }
 const message={from:'alice@owned.example',to:'bob@example.net',subject:'Hello',text:'Demo'}
 test('OTP only once and admin access is separate',async()=>{
@@ -103,13 +103,17 @@ test('approval requires verified DNS, plan checkout requires approval',async()=>
  assert.equal((await call('/me',null,s)).domains.length,0)
 })
 test('mismatched payment cannot change plan and another workspace cannot read logs',async()=>{
- const {start,sign,call}=fixture(),{s,k}=await start()
+ const {start,sign,call}=fixture(),{s,k,a}=await start()
  await call('/checkout',{plan:'Pro',method:'Wallet'},s)
  await assert.rejects(call('/settle',{},s),{status:409})
  assert.equal((await call('/me',null,s)).plan,'Free')
  const {id}=await call('/v1/emails',message,null,k)
  const other=await sign('second@example.com')
- const {secret}=await call('/key',{name:'other'},other)
+ const admin=await call('/admin',null,a)
+ await call('/domain',{name:'second.example'},other)
+ for(let n=0;n<2;n++)await call('/check',{name:'second.example'},other)
+ await call('/admin/control',{uid:admin.accounts.find(x=>x.email==='second@example.com').uid,action:'active'},a)
+ const {secret}=await call('/key',{name:'other',domain:'second.example'},other)
  await assert.rejects(call('/v1/emails/'+id,null,null,secret),{status:404})
  await assert.rejects(call('/admin',null,other,secret),{status:403})
 })
@@ -122,4 +126,62 @@ test('global pause and daily cap are enforced before sending',async()=>{
  db.set(JSON.stringify([uid,sk]),{pk:uid,sk,data:100,version:'v1'})
  await assert.rejects(call('/v1/emails',message,null,k),{status:429})
  assert.equal(out.length,2)
+})
+test('no key without ownership, DKIM, workspace approval and a selected domain',async()=>{
+ const {call,sign,db}=fixture(),s=await sign('sender@example.com'),a=await sign('boss@example.com')
+ const create=()=>call('/key',{name:'Prod',domain:'store.example'},s)
+ await assert.rejects(create(),{status:403})
+ await call('/domain',{name:'store.example'},s)
+ await assert.rejects(create(),{status:403})
+ await call('/check',{name:'store.example'},s)
+ await assert.rejects(create(),{status:403})
+ await call('/check',{name:'store.example'},s)
+ await assert.rejects(create(),{status:403})
+ assert(![...db.values()].some(v=>v.pk==='keys'))
+ const uid=(await call('/admin',null,a)).accounts.find(x=>x.email==='sender@example.com').uid
+ await call('/admin/control',{uid,action:'active'},a)
+ await assert.rejects(call('/key',{name:'test'},s),{status:403})
+ await assert.rejects(call('/key',{name:'test',domain:'other.example'},s),{status:403})
+ assert.match((await create()).secret,/^tm_live_/)
+})
+test('lost TXT or DKIM disables key creation and active keys on recheck',async()=>{
+ for(const what of ['txt','domain']){
+  const {start,db,mocks}=fixture(),{s,k}=await start()
+  const live=makeService({...mocks,[what]:async()=>false}).route
+  await assert.rejects(live({path:'/key',method:'POST',session:s,body:{name:'Prod',domain:'owned.example'}}),{status:403})
+  await assert.rejects(live({path:'/v1/usage',key:k,method:'GET'}),{status:403})
+  assert.equal([...db.values()].filter(v=>v.pk==='keys').length,1)
+ }
+})
+test('one-domain keys cannot send or read across another verified domain',async()=>{
+ const {start,call}=fixture(),{s,k}=await start()
+ await call('/checkout',{plan:'Starter',method:'Wallet'},s);await call('/settle',{},s)
+ await call('/domain',{name:'second.example'},s)
+ for(let n=0;n<2;n++)await call('/check',{name:'second.example'},s)
+ const {secret}=await call('/key',{name:'New',domain:'second.example'},s)
+ const msg={...message,from:'no-reply@second.example'}
+ await assert.rejects(call('/v1/emails',msg,null,k),{status:403})
+ const {id}=await call('/v1/emails',msg,null,secret)
+ await assert.rejects(call('/v1/emails/'+id,null,null,k),{status:404})
+})
+test('recovery signs out older sessions, preserves the workspace and brands the email',async()=>{
+ const {sign,out,call,db}=fixture(),email='first@example.net',s=await sign(email)
+ assert.match(out[0].subject,/Verify/)
+ assert.match(out[0].html,/assets\/icon\.png/)
+ for(const [k,v] of db)if(v.pk==='otp')db.delete(k)
+ const {challenge}=await call('/login',{email,mode:'recover',terms:true})
+ assert.match(out[1].subject,/Recover/)
+ const code=out[1].text.match(/\d{8}/)[0]
+ assert(out[1].html.includes(code))
+ const {cookie}=await call('/verify',{code,challenge})
+ await assert.rejects(call('/me',null,s),{status:401})
+ assert.equal((await call('/me',null,cookie)).email,email)
+})
+test('provider status alone cannot override a missing DKIM TXT',async()=>{
+ const {start,mocks}=fixture(),{s}=await start()
+ const live=makeService({...mocks,txt:async host=>host.startsWith('_tavort.')}).route
+ await assert.rejects(live({path:'/key',method:'POST',session:s,body:{name:'Prod',domain:'owned.example'}}),{status:403})
+ const {domains}=await live({path:'/me',session:s,method:'GET'})
+ assert.equal(domains[0].owns,true)
+ assert.equal(domains[0].verified,false)
 })
