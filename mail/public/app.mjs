@@ -19,7 +19,7 @@ async function api(path,b){
 function modal(title,html){
  dialog.innerHTML='<div class="spread"><h2>'+title+'</h2>'+btn(icon('close')+'<span class="sr">Close</span>','close','','plain')+'</div>'+html
  if(!dialog.open)dialog.showModal()
- dialog.setAttribute('aria-label',dialog.querySelector('h2').textContent);dialog.querySelector('input')?.focus()
+ dialog.setAttribute('aria-label',dialog.querySelector('h2').textContent);dialog.querySelector('input:not(.manager input)')?.focus()
 }
 const form=(name,fields,submit)=>`<form id="${name}">${fields}<button class="primary">${submit} ${icon('arrow')}</button></form>`
 function heroArt(){return `<div class="art" aria-hidden="true"><svg viewBox="0 0 580 500">
@@ -48,8 +48,9 @@ function heroArt(){return `<div class="art" aria-hidden="true"><svg viewBox="0 0
 function pricing(inApp=false){return `<div class="pricing">${Object.entries(plans).map(([k,p])=>`<article class="panel ${k==='Pro'?'accent':''}"><h3>${k}</h3><h2>$${p.price}<small> / 30 days</small></h2><b>${num(p.month)} emails / month</b><p>${num(p.day)} daily · ${p.rate} / second<br>${p.domains} domain${p.domains>1?'s':''} · ${p.keys} API keys</p>${inApp?(p.price?btn(user.plan===k?'Renew':'Choose '+k,'pay',k,k==='Pro'?'primary':''):chip(user.plan===k?'current':'included')):btn('Get started','register','',k==='Pro'?'primary':'')}</article>`).join('')}</div><p class="hint">Usage resets at 00:00 UTC daily and on the first of each month. Paid access lasts 30 days per purchase. No automatic charges. Shared capacity applies.</p>`}
 const footer='<footer><span>© Tavort</span><a href="#Rules">Terms & privacy</a><a href="https://tavort.com/">Tavort.com ↗</a></footer>'
 function landing(page){
- const nav=`<header>${brand}<nav><a href="#Docs">API docs</a><a href="#Pricing">Pricing</a><a href="#Rules">Rules</a></nav>${btn(user?'Dashboard':'Sign in '+icon('go'),'start','','dark')}</header>`
- const main=page==='Docs'?docs():page==='Rules'?rules():page==='Pricing'?'<h1>Plans & pricing</h1>'+pricing():`<div class="hero"><div><div class="eyebrow"><i></i> TRANSACTIONAL EMAIL API</div><h1>Email built<br>for <em>developers.</em></h1><p>Send verification codes, receipts and alerts from your domain. Follow every message from API request to delivery.</p><div class="actions">${btn('Start for free '+icon('arrow'),'register','','primary')}<a class="button" href="#Docs">${icon('Docs')} Read docs</a></div><small>1,000 emails per month · No card required</small></div>${heroArt()}</div><div class="intro"><div><h2>One request.<br>One message ID.</h2><p>Verify your domain, create a key and send your first email. Use the returned ID to check delivery.</p></div>${snippet()}</div><h2>Plans that grow with you</h2>${pricing()}`
+ const flow='<div class="flow">'+[['Domains','Connect your domain','Guided DNS with automatic checks'],['Keys','Create a scoped key','One domain per integration'],['Emails','Track delivery','Follow each message by ID']].map(([k,t,c],i)=>`<a href="#Docs"><span class="symbol">${icon(k)}</span><div><b>${t}</b><small>${c}</small></div></a>`).join('')+'</div>' 
+ const nav=`<header>${brand}<nav>${[['Docs','API docs'],['Pricing','Pricing'],['Rules','Rules']].map(([k,title])=>`<a href="#${k}" class="${page===k?'chosen':''}">${title}</a>`).join('')}</nav>${btn(user?'Dashboard':'Sign in '+icon('go'),'start','','dark')}</header>`
+ const main=page==='Docs'?docs():page==='Rules'?rules():page==='Pricing'?'<h1>Plans & pricing</h1>'+pricing():`<div class="hero"><div><div class="eyebrow"><i></i> TRANSACTIONAL EMAIL API</div><h1>Email built<br>for <em>developers.</em></h1><p>Send verification codes, receipts and alerts from your domain. Follow every message from API request to delivery.</p><div class="actions">${btn((user?'Open dashboard ':'Start for free ')+icon('arrow'),'register','','primary')}<a class="button" href="#Docs">${icon('Docs')} Read docs</a></div><small>1,000 emails per month · No card required</small></div>${heroArt()}</div>${flow}<div class="intro"><div><h2>One request.<br>One message ID.</h2><p>Verify your domain, create a key and send your first email. Use the returned ID to check delivery.</p></div>${snippet()}</div><h2>Plans that grow with you</h2>${pricing()}`
  return '<main class="site">'+nav+'<div class="content">'+main+'</div>'+footer+'</main>'
 }
 const sample={from:'hello@example.com',to:'reader@example.org',subject:'Welcome',text:'Your account is ready.'}
@@ -77,8 +78,8 @@ console.log(await res.json())`
   -d '${json}'`
 }
 function snippet(){return '<div class="snippet"><div class="spread"><div>'+['cURL','Node.js','Python'].map(l=>btn(l,'lang',l,l===lang?'selected':'')).join('')+'</div>'+btn(icon('copy')+' Copy','copycode')+'</div><pre>'+esc(code())+'</pre></div>'}
-function docs(){return '<h2>Send your first email</h2><p>Verify your domain and wait for Tavort approval. Create a key for that exact domain in API keys. Use a server-side environment variable named TAVORT_KEY. Replace the sample addresses. Keep the key out of browsers, logs and source control.</p>'+snippet()+section('Endpoints','<p><b>POST /v1/emails</b><br>Pass one from and one to address, subject (up to 200 characters), and text or html. The full JSON request must fit within 128 KiB. Your sender must match your key’s domain. A key can only read messages for that domain.</p><p>For safe retries include an <code>Idempotency-Key</code> header of up to 100 characters. Reuse it with the same JSON for 24 hours. Save the returned id. Accepted means the request was accepted for sending. Check delivery separately.</p><p><b>GET /v1/emails/{id}</b> returns status, sender, recipient and time for 30 days.<br><b>GET /v1/usage</b> returns plan, daily and monthly totals. Use the same Bearer header for both.</p><p>401 invalid key · 403 approval or domain required · 409 conflict, retry with the same key · 422 invalid message or suppressed recipient · 429 rate or quota reached · 5xx check status before retrying.</p>')}
-function rules(){return '<h2>Terms & sending rules</h2>'+section('Permission first','<p>Use Tavort Mail only for transactional email requested or expected by the recipient. Verify a domain you control and maintain its DNS records. No cold outreach, bought lists, impersonation, deceptive links, phishing, malware or unsolicited promotions.</p><p>Keep keys private. Revoke leaked keys. Respect recipient preferences and stop on complaints. We may block recipients or suspend a workspace after abuse, a complaint or repeated hard bounces. Contact Tavort for review.</p>')+section('Plans and billing','<p>Paid access starts after payment verification. Renewals extend the same plan by 30 days. After expiry, Free limits apply to your first domain and first two keys. Quotas count each reserved send, including unsuccessful delivery attempts. We do not guarantee inbox placement or uninterrupted capacity.</p><p>Check the plan and network before paying. Crypto funds your Numelixa wallet first. Confirm the purchase separately. For billing errors or refund requests, contact Tavort with your receipt ID. Applicable consumer rights are unaffected.</p>')+section('Data & privacy','<p>Tavort uses your sign-in email, sender DNS records and payment references to operate the service. We process message content through infrastructure and delivery providers. Our activity log stores addresses, time and delivery status for 30 days, excluding message bodies. We retain account and payment records for administration and hashed suppression entries to prevent repeat sends. An essential cookie keeps you signed in.</p><p>For privacy requests, account closure, abuse reports or billing support, use <a href="https://tavort.com/">Tavort support</a> and include your workspace ID. Never send us your key or sign-in code.</p>')}
+function docs(){return '<h2>Send your first email</h2><p>Publish ownership TXT, DKIM, MX and SPF. DNS verification runs automatically on Domains. Create a key for that exact domain in API keys. Use a server-side environment variable named TAVORT_KEY. Replace the sample addresses. Keep the key out of browsers, logs and source control.</p>'+snippet()+section('Endpoints','<p><b>POST /v1/emails</b><br>Pass one from and one to address, subject (up to 200 characters), and text or html. The full JSON request must fit within 128 KiB. Your sender must match your key’s domain. A key can only read messages for that domain.</p><p>For safe retries include an <code>Idempotency-Key</code> header of up to 100 characters. Reuse it with the same JSON for 24 hours. Save the returned id. Accepted means the request was accepted for sending. Check delivery separately.</p><p><b>GET /v1/emails/{id}</b> returns status, sender, recipient and time for 30 days.<br><b>GET /v1/usage</b> returns plan, daily and monthly totals. Use the same Bearer header for both.</p><p>401 invalid key · 403 restricted access or missing domain verification · 409 conflict, retry with the same key · 422 invalid message or suppressed recipient · 429 rate or quota reached · 5xx check status before retrying.</p>')}
+function rules(){return '<h2>Terms & sending rules</h2>'+section('Permission first','<p>Use Tavort Mail only for transactional email requested or expected by the recipient. Verify a domain you control and maintain its DNS records. No cold outreach, bought lists, impersonation, deceptive links, phishing, malware or unsolicited promotions.</p><p>Keep keys private. Revoke leaked keys. Respect recipient preferences and stop on complaints. We may block recipients or suspend a workspace after abuse, a complaint or repeated hard bounces. Contact Tavort for review.</p>')+section('Plans and billing','<p>Paid access starts after payment verification. Renewals extend the same plan by 30 days. After expiry, Free limits apply to your first domain and first two keys. Quotas count each reserved send, including unsuccessful delivery attempts. We do not guarantee inbox placement or uninterrupted capacity.</p><p>Check the plan and network before paying. Crypto is paid directly at Tavort Checkout. Wallet purchases require separate confirmation. For billing errors or refund requests, contact Tavort with your receipt ID. Applicable consumer rights are unaffected.</p>')+section('Data & privacy','<p>Tavort uses your sign-in email, sender DNS records and payment references to operate the service. We process message content through infrastructure and delivery providers. Our activity log stores addresses, time and delivery status for 30 days, excluding message bodies. We retain account and payment records for administration and hashed suppression entries to prevent repeat sends. An essential cookie keeps you signed in.</p><p>For privacy requests, account closure, abuse reports or billing support, use <a href="https://tavort.com/">Tavort support</a> and include your workspace ID. Never send us your key or sign-in code.</p>')}
 const empty=msg=>'<p class="empty">'+msg+'</p>'
 function rows(values){return values.map(([title,sub,actions])=>'<div class="row"><div><b>'+esc(title)+'</b><small>'+esc(sub)+'</small></div><div class="actions">'+actions+'</div></div>').join('')}
 
@@ -111,14 +112,14 @@ async function requestCode(){
  <div class="switch">${btn('Change email','edit')+btn('Resend','resend')}</div></div>`)
  tick()
 }
-const eligible=()=>user.domains.slice(0,user.limits.domains).filter(d=>d.verified)
-const usable=k=>user.state==='active'&&eligible().some(d=>!k.domain||d.name===k.domain)&&user.keys.indexOf(k)<user.limits.keys
+const eligible=()=>user.domains.slice(0,user.limits.domains).filter(d=>senderReady(d)&&!user.disabled?.includes(d.name))
+const usable=k=>!k.disabled&&user.state==='active'&&eligible().some(d=>!k.domain||d.name===k.domain)&&user.keys.indexOf(k)<user.limits.keys
 const countBox=(i,t,n,m,foot)=>`<article class="panel metric"><div class="metricTitle"><span class="symbol">${icon(i)}</span>${esc(t)}</div><strong>${num(n)}${m!=null?'<small> / '+num(m)+'</small>':''}</strong>${m!=null?`<progress aria-label="${esc(t)}" value="${n}" max="${m}"></progress>`:'<small>'+esc(foot)+'</small>'}</article>`
 const blank=(i,t,h,extra='')=>`<div class="blank"><div class="symbol">${icon(i)}</div><h3>${esc(t)}</h3><p>${esc(h)}</p>${extra}</div>`
 const banner=(i,title,body,action='')=>`<div class="banner"><div class="symbol">${icon(i)}</div><div><b>${esc(title)}</b><p>${esc(body)}</p></div>${action}</div>`
 function steps(){
  const u=user
- return [['Domains','Verify your domain',eligible().length>0],['Domains','Tavort approval',u.state==='active'],['Keys','Create an API key',u.keys.some(usable)],['Docs','Send an email',u.logs.some(m=>['accepted','delivered'].includes(m.status))]]
+ return [['Domains','Verify your domain',eligible().length>0],['Keys','Create an API key',u.keys.some(usable)],['Docs','Send an email',u.logs.some(m=>['accepted','delivered'].includes(m.status))]]
 }
 function timeline(){
  const days=Array.from({length:7},(_,i)=>{
@@ -136,13 +137,13 @@ function logs(messages){
 function overview(){
  const u=user,s=steps(),complete=s.filter(x=>x[2]).length,first=s.find(x=>!x[2])
  const heading=first?first[1]:'Your sending activity'
- const tips=['Add your domain, then publish two DNS records.','Your domain is ready. Tavort will review your workspace before you can create a key.','Choose a verified domain and save its new key on your server.','Use the examples to send your first message.']
+ const tips=['Add your domain, then publish the four DNS records.','Choose a verified domain and save its new key on your server.','Use the examples to send your first message.']
  const lead=u.state==='suspended'?'Sending is suspended':heading
  const detail=u.state==='suspended'?'Contact Tavort to review your workspace.':first?tips[s.indexOf(first)]:'View delivery results and monitor usage for this workspace.'
- const action=u.state==='suspended'?link('Rules','Review rules'):first&&s.indexOf(first)===1?btn(icon('refresh')+' Check status','refresh'):link(first?.[0]||'Emails',first?['Add or verify domain','','Open API keys','View API docs'][s.indexOf(first)]:'Open activity')
- return `<div class="welcome"><div class="beam"></div><div><small>${complete===4?'WORKSPACE':'SETUP · '+complete+' OF 4 COMPLETE'}</small><h2>${esc(lead)}</h2><p>${esc(detail)}</p>${action}</div><div class="stamp">${icon(first?first[0]:'Emails')}</div></div>
+ const action=u.state==='suspended'?link('Rules','Review rules'):link(first?.[0]||'Emails',first?['Add or verify domain','Open API keys','View API docs'][s.indexOf(first)]:'Open activity')
+ return `<div class="welcome"><div class="beam"></div><div><small>${complete===3?'WORKSPACE':'SETUP · '+complete+' OF 3 COMPLETE'}</small><h2>${esc(lead)}</h2><p>${esc(detail)}</p>${action}</div><div class="stamp">${icon(first?first[0]:'Emails')}</div></div>
  <div class="stats">${countBox('Emails','Monthly usage',u.monthly,u.limits.month)+countBox('clock','Today · UTC',u.daily,u.limits.day)+countBox('Domains','Verified domains',eligible().length,u.limits.domains)}</div>
- <div class="two">${section('Last 7 days',timeline(),'<small class="legend">Requests <i></i> Delivered</small>')+section('Setup checklist',s.map(([to,t,done],i)=>`<a class="step" href="#${to}"><span class="${done?'done':''}">${done?icon('check'):i+1}</span>${t}${icon('arrow')}</a>`).join(''),chip(complete+'/4'))}</div>
+ <div class="two">${section('Last 7 days',timeline(),'<small class="legend">Requests <i></i> Delivered</small>')+section('Setup checklist',s.map(([to,t,done],i)=>`<a class="step" href="#${to}"><span class="${done?'done':''}">${done?icon('check'):i+1}</span>${t}${icon('arrow')}</a>`).join(''),chip(complete+'/3'))}</div>
  ${section('Recent messages',logs(user.logs.slice(0,4)),link('Emails','View all','plain'))}`
 }
 const field=(title,value)=>`<div class="dnsfield"><div><small>${title}</small><code>${esc(value)}</code></div>${copy(value,'Copy '+title)}</div>`
@@ -157,25 +158,71 @@ function record(d,sign){
  const name=sign?d.selector+'._domainkey':'_tavort',value=sign?d.dkim:d.proof
  const zone=zones.get(d.name)||d.name
  const short=zone==='full'?name+'.'+d.name:zone===d.name?name:name+'.'+d.name.slice(0,-zone.length-1)
- const verified=sign?d.verified:d.owns??d.verified
+ const verified=sign?d.signed:d.owns??d.verified
  return `<div class="record"><div class="spread"><b>${sign?'2 · DKIM signing':'1 · Domain ownership'}</b>${chip(verified?'verified':value?'pending':'locked')}</div>
  ${value?`<div class="dnsgrid"><div><small>Type</small><code>TXT</code></div>${field('Name / host',short)}<div><small>TTL</small><code>Auto</code></div></div>${field('Value',value)}<details><summary>Full DNS name</summary>${field('Fully qualified host',name+'.'+d.name)}</details>`:'<p>Complete ownership verification to generate your signing record.</p>'}</div>`
 }
+const senderProof=d=>d.owns??d.verified
+const senderReady=d=>d.verified&&d.mail?.state==='active'
+function returnRecord(d,mx){
+ const zone=zones.get(d.name)||d.name,host='tavort.'+d.name
+ const short=zone==='full'?host:host.slice(0,-zone.length-1)
+ return `<div class="record"><div class="spread"><b>${mx?'3 · Return path':'4 · SPF authorization'}</b>${chip(d.mail?.[mx?'mx':'spf']?'verified':'pending')}</div>
+ <div class="dnsgrid"><div><small>Type</small><code>${mx?'MX':'TXT'}</code></div>${field('Name / host',short)}<div><small>${mx?'Priority':'TTL'}</small><code>${mx?'10':'Auto'}</code></div></div>
+ ${field('Value',mx?'feedback-smtp.eu-north-1.amazonses.com':'v=spf1 include:amazonses.com ~all')}<details><summary>Full DNS name</summary>${field('Fully qualified host',host)}</details></div>`
+}
 function domains(){
  const ds=user.domains,cap=user.limits.domains
- const add=ds.length<cap?btn(icon('plus')+' Add domain','domain','','primary'):link('Billing','View limits')
- return section('Sending domains',`<p>Use the DNS settings for the domain you control. Keep both TXT records in place after verification.</p><small>${ds.length} of ${cap} domains used</small>`,add)+
- (ds.length?ds.map((d,i)=>`<details class="panel sender" ${activeDNS?activeDNS===d.name?'open':'':i===0?'open':''}><summary><span class="identity"><span class="symbol">${icon('Domains')}</span><b>${esc(d.name)}</b></span>${chip(i>=cap?'over limit':d.verified?'verified':'pending')}</summary>
- <div class="progression">${['Ownership','DKIM','Ready'].map((s,j)=>`<span class="${[d.owns??d.verified,d.verified,d.verified][j]?'passed':''}">${j+1} · ${s}</span>`).join('')}</div>
- <p>Choose the zone your DNS provider adds to each host. If it adds nothing, use full DNS names. Copy each TXT value into a single record.</p>${zoneField(d)}<p class="dnsnote">Default TTL works. Keep both records published.</p>
- ${record(d,false)+record(d,true)}
- <div class="spread"><small>${d.checked?'Last checked '+date(d.checked):'Waiting for your first check'}</small><div class="actions">${!d.dkim?btn('Remove','remove-domain',d.name):''}${btn(icon('refresh')+(d.verified?' Recheck DNS':d.dkim?' Verify DKIM':' Verify ownership'),'check',d.name,'primary')}</div></div>
- ${d.verified?(user.state==='active'?link('Keys','Go to API keys','plain'):'<p>Domain verified. Workspace approval is still required.</p>'):'<small>DNS updates may take up to 72 hours. Recheck after publishing the record.</small>'}</details>`).join(''):blank('Domains','Connect your first domain','Use a domain such as example.com or a dedicated subdomain such as notify.example.com.'))
+ const add=user.features?.domains||user.holds?.domainCreation?chip('paused'):ds.length<cap?btn(icon('plus')+' Add domain','domain','','primary'):link('Billing','View limits')
+ return section('Sending domains',`<small>${ds.length} of ${cap} domains used</small><p>Publish your records once. Tavort watches DNS while this page is open.</p>`,add)+
+ (ds.length?ds.map((d,i)=>{
+  const off=user.disabled?.includes(d.name)||i>=cap||user.state==='suspended'
+  const ready=senderReady(d),open=activeDNS?activeDNS===d.name:!ready&&!off&&d===ds.find(x=>!senderReady(x)&&!user.disabled?.includes(x.name))
+  const message={activating:'Activating the return path…',retry:'Could not read return path. Retrying…',conflict:'A different return path exists. Contact Tavort.'}[d.mail?.state]
+  const pending=!senderProof(d)?'Waiting for ownership TXT':!d.signed?'Waiting for the DKIM signature':message||'Waiting for MX & SPF'
+  return `<section class="panel senderCard"><div class="spread"><div class="identity"><span class="symbol">${icon('Domains')}</span><div><b>${esc(d.name)}</b><small>${off?'Unavailable':ready?'Mailed by tavort.'+esc(d.name):'Setup in progress'}</small></div></div>${chip(off?'disabled':ready?'verified':'pending')}</div>
+  ${!ready&&!off?`<div role="status" class="watch"><i class="spin"></i><span data-watch="${esc(d.name)}">${pending}</span></div>`:''}
+  <details data-dns="${esc(d.name)}" class="sender" ${open?'open':''}><summary><span>${ready?'View DNS records':'DNS setup'}</span></summary>
+  <div class="progression">${['Ownership','Signing','Return path'].map((s,j)=>`<span class="${[senderProof(d),d.signed,d.mail?.state==='active'][j]?'passed':''}">${j+1} · ${s}</span>`).join('')}</div>
+  <p>Choose the zone your DNS provider appends to each host. Use full names if it adds nothing. Keep all four records published.</p>${zoneField(d)}
+  ${record(d,false)+record(d,true)}
+  <p class="dnsnote">Add MX and SPF to <b>tavort.${esc(d.name)}</b> only. Keep your inbox MX unchanged.</p>
+  ${returnRecord(d,true)+returnRecord(d,false)}
+  <div class="spread"><small>${d.checked?'Last checked '+date(d.checked):'DNS changes can take up to 72 hours.'}</small>${!d.dkim?btn('Remove','remove-domain',d.name):''}</div></details>
+  ${ready&&!off?link('Keys','Go to API keys','plain'):''}</section>`
+ }).join(''):blank('Domains','Connect your first domain','Send from your own domain or a dedicated subdomain.'))
 }
+let scanning=false,scanIndex=0
+async function autoDNS(){
+ if(scanning||busy||document.hidden||dialog.open||!user||page()!=='Domains'||user.state!=='active')return
+ const candidates=user.domains.slice(0,user.limits.domains).filter(d=>!user.disabled?.includes(d.name)&&!senderReady(d))
+ if(!candidates.length)return
+ const d=candidates[scanIndex++%candidates.length],owner=user
+ scanning=true
+ try{
+  const next=await api('check',{name:d.name})
+  if(user!==owner||page()!=='Domains')return
+  const changed=JSON.stringify({...next,checked:0})!==JSON.stringify({...d,checked:0})
+  if(!changed)return
+  const open=[...document.querySelectorAll('details.sender[open]')].map(x=>x.dataset.dns)
+  Object.assign(d,next)
+  if(senderReady(d)){activeDNS='';toast(d.name+' verified · API keys are ready')}
+  if(!busy&&!dialog.open){
+   render()
+   for(const node of document.querySelectorAll('details.sender'))node.open=open.includes(node.dataset.dns)&&!(node.dataset.dns===d.name&&senderReady(d))
+  }
+ }catch(e){
+  const label=document.querySelector('[data-watch="'+d.name+'"]')
+  if(label)label.textContent=e.message+' Retrying automatically.'
+ }finally{scanning=false}
+}
+setInterval(autoDNS,15000)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoDNS()})
+
 function keyGate(){
  if(user.state==='suspended')return banner('lock','Sending suspended','Contact Tavort before creating keys.',link('Rules','View rules'))
- if(!eligible().length)return banner('lock','Verify a domain first','Publish ownership and DKIM records before creating a key.',link('Domains','Open domains'))
- if(user.state!=='active')return banner('clock','Awaiting Tavort approval','Your domain is verified. API keys unlock once your workspace is approved.',btn('Check status','refresh'))
+ if(!eligible().length)return banner('lock','Verify a domain first','Verify ownership, DKIM, MX and SPF before creating a key.',link('Domains','Open domains'))
+ if(user.features?.keys||user.holds?.keyCreation)return banner('lock','Key creation paused','Contact Tavort for access.')
  if(user.keys.length>=user.limits.keys)return banner('Keys','Key limit reached','Revoke an unused key or review your plan.',link('Billing','Plans'))
  return ''
 }
@@ -193,24 +240,82 @@ function activity(){
 function filtered(){return user.logs.filter(x=>(statusFilter==='all'||x.status===statusFilter)&&[x.from,x.to,x.id,x.status].join(' ').toLowerCase().includes(filter.trim().toLowerCase()))}
 function billing(){
  const i=user.invoice,open=i&&!i.paid
- return section('Plan & payments',`<h2>${esc(user.plan)} <small>${user.plan==='Free'?'No recurring charge':'Expires '+date(user.expires)}</small></h2>${open?`<div class="row"><div><b>${esc(i.plan)} · USD ${i.price}</b><small>${esc(i.method)} · ${i.expires>Date.now()?'Expires':'Expired'} ${date(i.expires)}</small></div><div class="actions">${btn('Check payment','settle')}${i.expires>Date.now()?'<a class="button primary" href="https://www.numelixa.com/api/tavort-mail?id='+esc(i.id)+'">Resume payment</a>':''}</div></div>`:''}<p>Pay with Numelixa Wallet. Crypto deposits fund your wallet first. Confirm the purchase separately.</p>`,chip(user.state))+
+ return section('Plan & payments',`<h2>${esc(user.plan)} <small>${user.plan==='Free'?'No recurring charge':'Expires '+date(user.expires)}</small></h2>${open?`<div class="row"><div><b>${esc(i.plan)} · USD ${i.price}</b><small>${esc(i.method)} · ${i.expires>Date.now()?'Expires':'Expired'} ${date(i.expires)}</small></div><div class="actions">${btn('Check payment','settle')}${i.expires>Date.now()?'<a class="button primary" href="'+(i.amount?'https://checkout.tavort.com/':'https://www.numelixa.com/api/tavort-mail')+'?id='+esc(i.id)+'">Resume payment</a>':''}</div></div>`:''}<p>Choose Tavort Checkout for USDT on BNB Smart Chain or pay from your Numelixa Wallet.</p>`,chip(user.state))+
  pricing(true)+section('Payment history',rows(user.receipts.map(x=>[x.plan+' · $'+x.price,date(x.time)+' · '+x.method,btn('Copy receipt ID','copy',x.id)]))||empty('Receipts will appear here after payment.'))
 }
 function accountRows(){
  const matched=admin.accounts.filter(a=>(stateFilter==='all'||a.state===stateFilter)&&[a.uid,a.email,...a.domains].join(' ').toLowerCase().includes(q.trim().toLowerCase()))
  return matched.map(a=>{
  const own=a.email===user.email,verified=a.verified||[]
- const choices=own?chip('You'):(a.state!=='active'&&verified.length?btn('Approve','control','active:'+a.uid,'primary'):'')+(a.state==='active'?btn('Review','control','review:'+a.uid):'')+(a.state!=='suspended'?btn('Suspend','control','suspended:'+a.uid,'danger'):'')
+ const choices=own?chip('You'):btn('Manage','inspect',a.uid,'primary')+(a.state==='active'?btn('Suspend','control','suspended:'+a.uid,'danger'):a.state==='suspended'?btn('Activate','control','active:'+a.uid):'')
  return `<div class="account"><div class="spread"><div class="identity"><span class="avatar">${esc(a.email[0].toUpperCase())}</span><div><b>${esc(a.email)}</b><small>${esc(a.uid.slice(0,10))} · ${esc(a.plan)} · ${a.keys||0} keys · ${a.bounces||0} hard bounces</small></div></div>${chip(a.state)}</div>
  <div class="spread"><div class="tags">${a.domains.map(n=>`<span class="tag ${verified.includes(n)?'verified':''}">${icon(verified.includes(n)?'check':'clock')} ${esc(n)}</span>`).join('')||'<small>No domain added</small>'}</div><div class="actions">${choices}</div></div></div>`
  }).join('')||empty('No matching workspaces on this page.')
 }
+const change=(label,action,params={},cls='')=>btn(label,'manage-action',JSON.stringify({action,...params}),cls)
+function switches(){
+ return rows(Object.entries({registration:'New registrations',domains:'Add domains',keys:'Create API keys',billing:'Plan purchases'}).map(([feature,label])=>{
+  const blocked=!!admin.features?.[feature]
+  return [label,blocked?'Paused':'Available',change(blocked?'Resume':'Pause','feature',{feature,block:!blocked})]
+ }))
+}
+async function inspect(uid){
+ const x=await api('admin/workspace',{uid}),disabled=x.disabled||[],caps=x.caps||{}
+ const act=(title,action,params={},cls='')=>change(title,action,{uid,...params},cls)
+ const group=(title,body,open='')=>`<details ${open}><summary>${title}</summary>${body}</details>`
+ const access=`<div class="actions">${x.state==='locked'?act('Unlock account','unlock'):act('Lock account','locked',{},'danger')}${x.state==='active'?act('Suspend sending','suspended'):x.state==='suspended'?act('Restore access','active'):''}${act('Sign out everywhere','logout')}${act('Reset bounces','reset-bounces')}</div>`
+ const permissions=rows(Object.entries({sending:'Email sending',domainCreation:'Add domains',keyCreation:'Create keys',purchases:'Buy plans'}).map(([feature,label])=>{
+  const block=!x.holds?.[feature]
+  return [label,block?'Allowed':'Restricted',act(block?'Restrict':'Allow','hold',{feature,block})]
+ }))
+ const limits=Object.entries({day:['Daily emails',10000],month:['Monthly emails',100000],rate:['Per second',8],domains:['Domains',25],keys:['Keys',30]}).map(([metric,[name,max]])=>
+  `<div class="row"><label>${name}<input type="number" id="cap-${metric}" min="1" max="${max}" value="${caps[metric]??plans[x.plan][metric]}" required></label>${act('Set limit','allowance',{metric})}</div>`).join('')+act('Restore plan limits','reset-limits')
+ const plan=`<div class="filters"><label>Plan${select('change-plan',Object.keys(plans),x.plan)}</label><label>Days<input id="days" type="number" value="30" min="1" max="365" required></label></div><div class="actions">${act('Assign plan','plan')}${x.plan==='Free'?'':act('Extend current plan','extend')}</div><p>Assigning a plan replaces the current expiry. No wallet charge.</p>`
+ const keys=rows(x.keyList.map(k=>[k.name,(k.domain||'Workspace')+' · '+k.prefix+'…',act(k.disabled?'Enable':'Disable',k.disabled?'key-on':'key-off',{id:k.id})+act('Revoke','revoke',{id:k.id},'danger')]))+(x.keyList.length?act('Revoke all keys','revoke-all',{},'danger'):empty('No keys'))
+ const dns=rows(x.dns.map(d=>[d.name,(disabled.includes(d.name)?'Disabled':d.verified?'Verified':d.owns?'Awaiting DKIM':'Awaiting ownership')+' · Return path '+(d.mail?.state||'unchecked'),act(disabled.includes(d.name)?'Enable':'Disable',disabled.includes(d.name)?'domain-on':'domain-off',{name:d.name})+act('Require new TXT','reverify',{name:d.name})+(!d.dkim?act('Remove','remove-pending',{name:d.name},'danger'):'')]))||empty('No connected domains')
+ const paid=rows(x.paid.map(i=>[i.plan+' · USD '+i.price,date(i.time)+' · '+i.method,copy(i.id,'Receipt ID')]))||empty('No paid invoices')
+ const danger='<p>Clearing activity removes message history. Deleting the account also removes workspace data, keys and domain links. Audit, suppression, financial records and provider identities are retained.</p><div class="actions">'+act('Clear activity','clear-logs')+act(x.state==='deleting'?'Continue deletion':'Delete account','erase',{},'danger')+'</div>'
+ modal('Manage workspace',`<div class="manager"><div class="spread"><b>${esc(x.email)}</b>${chip(x.state)}</div><p>${esc(x.plan)} ${x.expires?' · '+date(x.expires):''} · ${num(x.daily)} today · ${num(x.monthly)} this month · ${num(x.bounces)} bounces</p>
+ ${x.state==='deleting'?danger:group('Access & permissions',access+permissions,'open')+group('Usage limits',limits)+group('Plan & expiry',plan)+group('Domains · '+x.dns.length,dns)+group('API keys · '+x.keyList.length,keys)+group('Payments',paid)+group('Remove data',danger)}</div>`)
+ dialog.scrollTop=0
+}
+function confirmAction(value){
+ const p=JSON.parse(value),target=p.uid?admin.accounts.find(a=>a.uid===p.uid).email:'All workspaces'
+ if(p.action==='allowance'){
+  const input=$('#cap-'+p.metric)
+  if(!input.reportValidity())return
+  p.value=input.valueAsNumber
+ }
+ if(['plan','extend'].includes(p.action)){
+  if(!$('#days').reportValidity())return
+  p.days=$('#days').valueAsNumber
+  if(p.action==='plan')p.plan=$('#change-plan').value
+ }
+ const irreversible=['erase','clear-logs','revoke','revoke-all','reverify','remove-pending'].includes(p.action)
+ const summary=[p.action.replaceAll('-',' '),p.name,p.feature,p.feature?(p.block?'pause':'allow'):'',p.metric,p.value,p.plan,p.days&&p.plan!=='Free'?p.days+' days':'',p.id?.slice(0,10)].filter(Boolean).join(' · ')
+ modal('Confirm change',`<p>${esc(target)}<br><b>${esc(summary)}</b></p>${irreversible?'<p>This cannot be undone.</p>':''}${['erase','clear-logs'].includes(p.action)?'<label>Type the account email<input id="confirm-email" type="email" autocomplete="off" required></label>':''}<div class="actions">${btn('Cancel','close')+btn('Confirm','commit-change',JSON.stringify(p),irreversible?'danger':'primary')}</div>`)
+}
+async function commitChange(value){
+ const p=JSON.parse(value)
+ if($('#confirm-email'))p.confirm=$('#confirm-email').value
+ let result
+ for(let i=0;i<12;i++){
+  result=await api('admin/control',p)
+  if(!result.more)break
+ }
+ dialog.close()
+ await refresh()
+ toast(result.more?'Partially cleared. Repeat the action to continue.':'Changes saved')
+ if(p.uid&&p.action!=='erase')await inspect(p.uid)
+}
+
+
 function controls(){
  if(!admin)return empty('Loading admin console…')
  const a=admin,accounts=a.accounts,h=Math.floor(Date.now()/3600000),used=Object.entries(a.usage||{}).reduce((sum,[k,n])=>sum+(Number(k)>=h-24?n:0),0)
- const metrics=countBox('people','Workspaces',accounts.length,null,'On this page')+countBox('clock','Pending review',accounts.filter(x=>x.state==='review').length,null,'On this page')+countBox('Emails','Shared sending limit',used,44000)
- const tabs=['Workspaces','Payments','Audit log'].map(t=>btn(t,'tab',t,tab===t?'selected':'')).join('')
- const body=tab==='Workspaces'?`<div class="filters">${search('admin-query',q,'Search this page')+select('account-status',['all','review','active','suspended'],stateFilter)}</div><div id="accounts">${accountRows()}</div><div class="actions">${adminHistory.length?btn('Previous','prev'):''}${a.next?btn('Next','next',a.next):''}</div>`:tab==='Payments'?rows(a.invoices.map(x=>[x.workspace+' · '+x.plan+' · $'+x.price,date(x.time)+' · '+x.method,btn('Receipt ID','copy',x.id)]))||empty('No payments yet.'):rows(a.events.map(x=>[x.action+' · '+(x.email||x.target.slice(0,10)),date(x.time),chip('recorded')]))||empty('No changes yet.')
+ const metrics=countBox('people','Workspaces',accounts.length,null,'On this page')+countBox('clock','Restricted',accounts.filter(x=>x.state!=='active').length,null,'On this page')+countBox('Emails','Shared sending limit',used,44000)
+ const tabs=['Workspaces','Platform','Payments','Audit log'].map(t=>btn(t,'tab',t,tab===t?'selected':'')).join('')
+ const body=tab==='Workspaces'?`<div class="filters">${search('admin-query',q,'Search this page')+select('account-status',['all','active','suspended','locked','deleting'],stateFilter)}</div><div id="accounts">${accountRows()}</div><div class="actions">${adminHistory.length?btn('Previous','prev'):''}${a.next?btn('Next','next',a.next):''}</div>`:tab==='Platform'?switches():tab==='Payments'?rows(a.invoices.map(x=>[x.workspace+' · '+x.plan+' · $'+x.price,date(x.time)+' · '+x.method,btn('Receipt ID','copy',x.id)]))||empty('No payments yet.'):rows(a.events.map(x=>[x.action+' · '+(x.email||x.target.slice(0,10)),date(x.time),chip('recorded')]))||empty('No changes yet.')
  return banner('Admin',a.paused?'Customer sends paused':'Sending controls','Pausing affects every workspace. Account access stays available.',btn(a.paused?'Resume sending':'Pause sending','control',a.paused?'resume':'pause',a.paused?'primary':'danger'))+'<div class="stats">'+metrics+'</div><section class="panel"><div class="tabs">'+tabs+'</div>'+body+'</section>'
 }
 function page(){return location.hash.slice(1)||'home'}
@@ -218,7 +323,7 @@ function dashboard(p){
  const views={Overview:overview,Emails:activity,Domains:domains,Keys:keys,Billing:billing,Docs:docs,...(user.admin?{Admin:controls}:{})}
  const current=Object.hasOwn(views,p)?p:'Overview'
  const nav=Object.keys(views).map(k=>`<a class="${k===current?'active':''}" href="#${k}" ${k===current?'aria-current="page"':''}>${icon(k)}${names[k]}</a>`).join('')
- const notice=user.paused&&current!=='Admin'?'<p class="notice">Sending is paused by Tavort.</p>':''
+ const notice=(user.paused||user.holds?.sending)&&current!=='Admin'?'<p class="notice">Sending is paused by Tavort.</p>':''
  return `<main class="workspace ${openMobile?'opened':''}">
  <div class="mobile">${brand}${btn(lab('menu','Open menu'),'menu')}</div><button class="scrim" data-action="menu" aria-label="Close navigation"></button>
  <aside>${brand}<small>WORKSPACE</small><nav>${nav}</nav>
@@ -294,6 +399,9 @@ document.addEventListener('click',e=>{
  if(!el){if(e.target.closest('aside a')&&openMobile){openMobile=false;$('.workspace')?.classList.remove('opened')}return}
  const {action:a,val:v}=el.dataset
  work(async()=>{
+  if(a==='inspect')return inspect(v)
+  if(a==='manage-action')return confirmAction(v)
+  if(a==='commit-change')return commitChange(v)
   if(a==='menu'){openMobile=!openMobile;$('.workspace').classList.toggle('opened',openMobile);return}
   if(a==='close')return dialog.close()
   if(['start','register','recover','edit'].includes(a)){
@@ -311,7 +419,7 @@ document.addEventListener('click',e=>{
    if(!dialog.open)toast('Copied to clipboard')
    return
   }
-  if(a==='domain')return modal('Connect a domain','<p>Enter the exact domain you send from, without a protocol or path.</p>'+form(a,'<label>Sending domain<input name="name" required autocapitalize="none" maxlength="227" placeholder="mail.example.com"></label>','Show DNS records'))
+  if(a==='domain')return modal('Connect a domain','<p><span class="symbol">'+icon('Domains')+'</span> Use the domain after @ in your sender address. We will monitor your records as you add them.</p>'+form(a,'<label>Sending domain<input name="name" required autocapitalize="none" maxlength="227" placeholder="mail.example.com"></label>','Connect domain'))
   if(a==='key')return keyForm()
   if(a==='message'){
    const m=user.logs.find(x=>x.id===v)
@@ -319,15 +427,15 @@ document.addEventListener('click',e=>{
   }
   if(a==='logout'){await api('logout',{});user=admin=null;zones.clear();filter=q=activeDNS='';statusFilter=stateFilter='all';openMobile=false;location.hash='home';render();return}
   if(a==='pay'){
-   if(user.state!=='active')return toast('Workspace approval is required before payment.')
+   if(user.state!=='active'||user.features?.billing||user.holds?.purchases)return toast('Purchases paused. Contact Tavort.')
    if(user.invoice&&!user.invoice.paid&&user.invoice.expires>Date.now())return toast('Resume your open invoice first.')
-   return modal(esc(v)+' · $'+plans[v].price,'<p>30 days · One-time payment. Crypto adds funds to your Numelixa Wallet. Confirm the purchase after funding. An invoice stays open for one hour.</p><div class="actions">'+btn('Numelixa Wallet','buy',v+':Wallet','primary')+btn('Crypto','buy',v+':Crypto')+'</div>')
+   return modal(esc(v)+' · $'+plans[v].price,'<p>30 days · One-time payment. Pay directly with USDT (BEP20) at Tavort Checkout. The exact amount includes a unique $0.01–$0.05 adjustment. Invoices expire in one hour.</p><div class="actions">'+btn('Crypto · USDT','buy',v+':Crypto','primary')+btn('Numelixa Wallet','buy',v+':Wallet')+'</div>')
   }
   if(a==='buy'){const [plan,method]=v.split(':');location.assign((await api('checkout',{plan,method})).url);return}
   if(a==='tab'){tab=v;render();return}
   if(['control','revoke','remove-domain'].includes(a)){
    const [action,uid]=v.split(':')
-   const msg=a==='control'?action+' · '+(admin.accounts.find(x=>x.uid===uid)?.email||'All workspaces'):a==='revoke'?'Revoke '+user.keys.find(x=>x.id===v)?.name+' immediately? Integrations using this key will stop.':'Remove '+v+' from your workspace?'
+   const msg=a==='control'?(action==='suspended'?'Suspend sending and sign out':action)+' · '+(admin.accounts.find(x=>x.uid===uid)?.email||'All workspaces'):a==='revoke'?'Revoke '+user.keys.find(x=>x.id===v)?.name+' immediately? Integrations using this key will stop.':'Remove '+v+' from your workspace?'
    return modal('Confirm change','<p>'+esc(msg)+'</p><div class="actions">'+btn('Cancel','close')+btn('Confirm','yes'+a,v,'primary')+'</div>')
   }
   if(a==='next'||a==='prev'){
@@ -338,12 +446,6 @@ document.addEventListener('click',e=>{
   if(a==='yesrevoke'){await api('revoke',{id:v});dialog.close()}
   if(a==='yesremove-domain'){await api('remove-domain',{name:v});activeDNS='';dialog.close()}
   if(a==='settle'){await api('settle',{});toast('Payment confirmed')}
-  if(a==='check'){
-   activeDNS=v
-   try{const d=await api('check',{name:v});toast(d.verified?'Domain verified':'DKIM pending. Publish the signing record below.')}
-   finally{if(user)await refresh()}
-   return
-  }
   await refresh()
  })(e)
 })
