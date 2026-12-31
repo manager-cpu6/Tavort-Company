@@ -42,7 +42,8 @@ async function domain(name,selector,provision){
  return i.VerifiedForSendingStatus && i.DkimAttributes?.SigningEnabled && i.DkimAttributes.Status==='SUCCESS'
 }
 async function txt(name,value){
- try{return (await resolveTxt(name)).some(parts=>parts.join('')===value)}
+ const normalize=v=>value.startsWith('v=DKIM1;')?v.replace(/\s+/g,'').replace(/;$/,''):v
+ try{return (await resolveTxt(name)).some(parts=>normalize(parts.join(''))===normalize(value))}
  catch(e){if(['ENOTFOUND','ENODATA'].includes(e.code))return false;throw e}
 }
 async function send({from,to,subject,text,html,uid,id}){
